@@ -3,6 +3,7 @@ import { h, icon, iconButton, link, openSheet, segmented, toggle } from '../dom.
 import { getAyah, index, loadSurah, pageOf, refExists, surahName } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
 import { current, onChange, play, playPause } from '../player.js';
+import { printButton, setText } from '../print.js';
 import { matchSurahs } from '../search.js';
 import { save, state } from '../store.js';
 import { copyAyah, flipBookmark, openAyah, openJump } from './shared.js';
@@ -34,7 +35,7 @@ function flow(data) {
     state.translation && block(state.lang, { class: 'translation' }, (n) => `(${n})`));
 }
 
-export const displaySettings = (changed) => () => {
+export const displaySettings = (changed, printable = false) => () => {
   const body = h('div', { class: 'stack' });
   const set = (patch) => {
     save(patch);
@@ -51,7 +52,8 @@ export const displaySettings = (changed) => () => {
       toggle(tr('Арабша мәтін', 'Арабский текст'), state.arabic, (arabic) => set({ arabic })),
       toggle(tr('Оқылуы', 'Транскрипция'), state.translit, (translit) => set({ translit })),
       toggle(tr('Аударма', 'Перевод'), state.translation, (translation) => set({ translation }))),
-    h('p', { class: 'muted' }, tr('Оқылуы шамамен берілген: кирилл әріптері араб дыбыстарын толық жеткізбейді. Дұрыс оқылуын аудиодан тыңдаңыз.', 'Транскрипция приблизительная: кириллица не передаёт все арабские звуки. Правильное чтение слушайте в аудио.')));
+    h('p', { class: 'muted' }, tr('Оқылуы шамамен берілген: кирилл әріптері араб дыбыстарын толық жеткізбейді. Дұрыс оқылуын аудиодан тыңдаңыз.', 'Транскрипция приблизительная: кириллица не передаёт все арабские звуки. Правильное чтение слушайте в аудио.')),
+    ...(printable ? [printButton()] : []));
   draw();
   return body;
 };
@@ -85,6 +87,14 @@ export default async function reader({ params, refresh }) {
   const [data, basmala] = await Promise.all([loadSurah(s), getAyah('1:1')]);
   const surah = index.surahs[s - 1];
   const pane = desktop.matches && surahPane(s);
+  const kind = `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`;
+  const drop = setText({
+    name: tr(`${surah[state.lang]} сүресі`, `Сура ${surah[state.lang]}`),
+    title: `${s}. ${surah[state.lang]}`, lines: [kind], side: surah.ar,
+    opening: s !== 1 && s !== 9 && { ar: basmala.ar, text: state.translation && basmala.text },
+    items: data.ar.map((ar, i) => ({ mark: i + 1, ar: (state.arabic || !(state.translit || state.translation)) && ar, translit: state.translit && data.tr[i], text: state.translation && data[state.lang][i] })),
+    notes: state.translation && tr('Аударма: Халифа Алтай', 'Перевод: Эльмир Кулиев'),
+  });
   let position = target;
   let anchor = -1;
   let aligning = 0;
@@ -103,7 +113,7 @@ export default async function reader({ params, refresh }) {
     h('button', { type: 'button', class: 'reader-title', 'aria-label': tr(`${surah[state.lang]}. Аятқа өту`, `${surah[state.lang]}. Перейти к аяту`), click: () => openJump(s, (a) => scrollTo(a)) },
       h('strong', {}, `${s}. ${surah[state.lang]}`), place),
     listen,
-    iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' })),
+    iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged, true), { className: 'drawer' })),
     progress);
 
   const around = (n, label, name) => (n >= 1 && n <= 114 ? link(`#/quran/${n}`, { class: `btn quiet ${name}` }, h('small', {}, label), surahName(n)) : h('span', {}));
@@ -113,7 +123,7 @@ export default async function reader({ params, refresh }) {
     h('div', { class: 'surah-banner' },
       h('p', { lang: 'ar', dir: 'rtl' }, `سورة ${surah.ar}`),
       h('h1', {}, surah[state.lang]),
-      h('p', { class: 'muted' }, `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`)),
+      h('p', { class: 'muted' }, kind)),
     s !== 1 && s !== 9 && h('div', { class: 'basmala' },
       h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, basmala.ar),
       state.translation && h('p', { class: 'translation' }, basmala.text)),
@@ -207,6 +217,7 @@ export default async function reader({ params, refresh }) {
     },
     destroy: () => {
       off();
+      drop();
       observer.disconnect();
       cleanup.forEach((stop) => stop());
     },

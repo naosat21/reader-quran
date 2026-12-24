@@ -5,6 +5,7 @@ import { index, pageOf, refTitle } from '../data.js';
 import { tr, weekday, weekdayShort } from '../i18n.js';
 import { today } from '../prayer.js';
 import { current, play, playPause } from '../player.js';
+import { setText } from '../print.js';
 import { save, state, toggleBookmark } from '../store.js';
 
 export const dayName = (date) => [h('span', { class: 'wide' }, weekday(date)), h('span', { class: 'narrow' }, weekdayShort(date))];
@@ -131,6 +132,12 @@ export function ayahBrowser({ translit = false, changed = () => {} } = {}) {
   };
   return { panel, list, load };
 }
+
+export const ayahSheet = (items, sheet) => setText({
+  ...sheet,
+  items: items.map((x, i) => ({ mark: i + 1, ar: x.ar, title: refTitle(x.s, x.a), text: x.text, translit: sheet.translit && state.translit && x.tr })),
+  notes: tr('Аударма: Халифа Алтай', 'Перевод: Эльмир Кулиев'),
+});
 
 export function openJump(s, choose) {
   openSheet(tr('Аятқа өту', 'Перейти к аяту'), tr('Жабу', 'Закрыть'), (close) => h('div', { class: 'stack' },

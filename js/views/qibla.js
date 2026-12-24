@@ -1,11 +1,16 @@
 import { empty, facts, h, icon, svg } from '../dom.js';
+import { loadMagnetic } from '../data.js';
 import { tr } from '../i18n.js';
+import { declination } from '../magnetic.js';
 import { distance } from '../prayer.js';
 import { state } from '../store.js';
 import { choosePlace, placeButton } from './place.js';
 
 export const KAABA = { lat: 21.4225, lng: 39.8262 };
 const RAD = Math.PI / 180;
+const TILT = 45;
+const ROUGH = 20;
+const wrap = (degrees) => ((degrees % 360) + 360) % 360;
 
 export function bearing(from) {
   const dLng = (KAABA.lng - from.lng) * RAD;
@@ -26,6 +31,10 @@ export default async function qibla({ refresh }) {
   }
   const from = { lat: +state.place.lat, lng: +state.place.lng };
   const angle = bearing(from);
+  const now = new Date();
+  const model = await loadMagnetic().catch(() => null);
+  const shift = model ? declination(from, model, now.getUTCFullYear() + now.getUTCMonth() / 12) : 0;
+  const magnetic = Math.round(wrap(angle - shift)) % 360;
   const sides = tr(['С', 'Ш', 'О', 'Б'], ['С', 'В', 'Ю', 'З']);
   const ticks = Array.from({ length: 72 }, (_, i) => svg('line', { x1: 150, y1: 14, x2: 150, y2: i % 18 ? 22 : 30, transform: `rotate(${i * 5} 150 150)`, class: i % 18 ? 'tick' : 'tick main' }));
   const dial = svg('g', { class: 'dial' },
@@ -41,21 +50,28 @@ export default async function qibla({ refresh }) {
   const status = h('p', { class: 'counter-hint', role: 'status' }, tr('Телефоныңызда компасты қосыңыз немесе бағытты солтүстіктен өлшеңіз.', 'Включите компас на телефоне или отмерьте угол от севера.'));
   let shown = 0;
   let active = false;
+  let heard = false;
 
-  const turn = (heading) => {
+  const turn = (heading, hint) => {
     const delta = ((-heading - shown) % 360 + 540) % 360 - 180;
     shown += delta;
     dial.style.transform = `rotate(${shown}deg)`;
     const off = Math.abs(((angle - heading) % 360 + 540) % 360 - 180);
-    const aligned = off < 4;
+    const aligned = off < 4 && !hint;
     if (aligned && !active) navigator.vibrate?.(40);
     active = aligned;
     compass.classList.toggle('aligned', aligned);
-    status.textContent = aligned ? tr('Дәл құбылаға қарап тұрсыз', 'Вы смотрите точно на киблу') : tr('Телефонды жазық ұстап, жебе жоғары қарағанша бұрылыңыз', 'Держите телефон ровно и поворачивайтесь, пока стрелка не укажет вверх');
+    status.textContent = hint || (aligned ? tr('Дәл құбылаға қарап тұрсыз', 'Вы смотрите точно на киблу') : tr('Телефонды жазық ұстап, жебе жоғары қарағанша бұрылыңыз', 'Держите телефон ровно и поворачивайтесь, пока стрелка не укажет вверх'));
   };
   const listen = (e) => {
-    if (Number.isFinite(e.webkitCompassHeading)) turn(e.webkitCompassHeading);
-    else if (e.absolute && Number.isFinite(e.alpha)) turn((360 - e.alpha + (screen.orientation?.angle || 0)) % 360);
+    const apple = Number.isFinite(e.webkitCompassHeading);
+    if (!apple && !(e.absolute && Number.isFinite(e.alpha))) return;
+    heard = true;
+    const unsure = apple && (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > ROUGH);
+    const tilted = Math.abs(e.beta) > TILT || Math.abs(e.gamma) > TILT;
+    const hint = tilted ? tr('Телефонды жазық ұстаңыз, әйтпесе бағыт қате көрсетіледі', 'Держите телефон ровно, иначе направление будет неверным')
+      : unsure && tr('Компас дәл емес: телефонды ауада сегіздік сызып айналдырыңыз', 'Компас неточен: поводите телефоном в воздухе восьмёркой');
+    turn(wrap((apple ? e.webkitCompassHeading : -e.alpha) + (screen.orientation?.angle ?? window.orientation ?? 0) + shift), hint);
   };
   const eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
   const enable = async () => {
@@ -64,7 +80,7 @@ export default async function qibla({ refresh }) {
       if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') throw new Error('denied');
       addEventListener(eventName, listen);
       setTimeout(() => {
-        if (!shown && !active) status.textContent = tr('Бұл құрылғыда компас табылмады. Бағытты солтүстіктен өлшеңіз.', 'Компас на этом устройстве не найден. Отмерьте угол от севера.');
+        if (!heard) status.textContent = tr('Бұл құрылғыда компас табылмады. Бағытты солтүстіктен өлшеңіз.', 'Компас на этом устройстве не найден. Отмерьте угол от севера.');
       }, 2500);
     } catch {
       status.textContent = tr('Компасқа рұқсат берілмеді.', 'Нет доступа к компасу.');
@@ -80,7 +96,8 @@ export default async function qibla({ refresh }) {
         h('div', { class: 'panel-buttons' }, h('button', { type: 'button', class: 'btn light', click: enable }, icon('compass'), tr('Компасты қосу', 'Включить компас')))),
       h('div', { class: 'stack side' },
         h('section', { class: 'card stack' }, h('h2', {}, tr('Құбыла бағыты', 'Направление киблы')),
-          facts([[tr('Қала', 'Город'), state.place.name], [tr('Бағыты', 'Сторона света'), sideName(angle)], [tr('Солтүстіктен', 'От севера'), tr(`${Math.round(angle)}°, сағат тілі бағытымен`, `${Math.round(angle)}° по часовой`)], [tr('Қағбаға дейін', 'До Каабы'), `${Math.round(distance(from, KAABA))}\u00a0км`]])),
+          facts([[tr('Қала', 'Город'), state.place.name], [tr('Бағыты', 'Сторона света'), sideName(angle)], [tr('Солтүстіктен', 'От севера'), tr(`${Math.round(angle)}°, сағат тілі бағытымен`, `${Math.round(angle)}° по часовой`)], model && [tr('Магнитті компаспен', 'По магнитному компасу'), `${magnetic}°`], [tr('Қағбаға дейін', 'До Каабы'), `${Math.round(distance(from, KAABA))}\u00a0км`]].filter(Boolean)),
+          h('p', { class: 'muted' }, tr('Сайттағы компас магнит ауытқуын өзі түзетеді. Қолдағы кәдімгі компаспен өлшесеңіз, магнитті бұрышты алыңыз.', 'Компас на сайте сам учитывает магнитное склонение. Для обычного компаса берите магнитный угол.'))),
         h('section', { class: 'card stack' }, h('h2', {}, tr('Қалай анықтау керек', 'Как определить')),
           h('ol', { class: 'guide' }, [
             tr('Телефонды жазық ұстаңыз.', 'Держите телефон ровно, экраном вверх.'),

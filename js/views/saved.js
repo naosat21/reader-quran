@@ -1,8 +1,9 @@
 import { empty, h, link } from '../dom.js';
 import { getAyah, parseRef, refExists } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
+import { printButton } from '../print.js';
 import { state } from '../store.js';
-import { ayahBrowser } from './shared.js';
+import { ayahBrowser, ayahSheet } from './shared.js';
 
 export default async function saved({ refresh }) {
   const title = tr('Бетбелгілер', 'Закладки');
@@ -14,5 +15,6 @@ export default async function saved({ refresh }) {
   }
   const browser = ayahBrowser({ changed: () => refresh() });
   browser.load(items);
-  return { title, node: h('div', { class: 'stack' }, head, h('div', { class: 'two' }, browser.panel, h('div', { class: 'stack side' }, browser.list))) };
+  const drop = ayahSheet(items, { name: title, title, lines: [ayahs(items.length)] });
+  return { title, destroy: drop, node: h('div', { class: 'stack' }, head, h('div', { class: 'two' }, browser.panel, h('div', { class: 'stack side' }, browser.list, printButton()))) };
 }

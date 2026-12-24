@@ -3,6 +3,7 @@ import { h, icon, iconButton, openSheet, toast } from '../dom.js';
 import { getAyah, index, loadSurah, pageOf, surahName } from '../data.js';
 import { tr } from '../i18n.js';
 import { current, onChange, play, playPause } from '../player.js';
+import { setLeaf } from '../print.js';
 import { save, state } from '../store.js';
 import { arabicDigits, displaySettings } from './reader.js';
 import { openAyah } from './shared.js';
@@ -64,6 +65,7 @@ export default async function mushaf({ params }) {
   let page = first;
   let frame = 0;
   let alive = true;
+  let drop = () => {};
 
   const leaves = Array.from({ length: PAGES }, (_, i) => h('section', { class: 'leaf', 'aria-label': tr(`${i + 1}-бет`, `Страница ${i + 1}`) }));
   const pager = h('div', { class: 'pager', dir: 'rtl', tabindex: 0, 'aria-label': tr('Мұсхаф беттері', 'Страницы мусхафа') }, leaves);
@@ -84,6 +86,14 @@ export default async function mushaf({ params }) {
     if (now.s) pager.querySelectorAll(`[data-ref="${now.s}:${now.a}"]`).forEach((el) => el.classList.add('playing'));
   };
 
+  const printLeaf = () => {
+    const leaf = leaves[page - 1];
+    const text = leaf.querySelector('.leaf-inner');
+    if (!text) return;
+    drop();
+    drop = setLeaf({ name: tr(`Мұсхаф, ${page}-бет`, `Мусхаф, страница ${page}`), page, head: [...leaf.querySelector('.leaf-head').cloneNode(true).childNodes], body: [...text.cloneNode(true).childNodes] });
+  };
+
   const fill = async (n) => {
     const leaf = leaves[n - 1];
     if (!leaf || leaf.dataset.ready) return;
@@ -95,6 +105,7 @@ export default async function mushaf({ params }) {
         return;
       }
       leaf.replaceChildren(...parts);
+      if (n === page) printLeaf();
       fit(leaf);
       leaf.dataset.ready = 'done';
       highlight();
@@ -118,6 +129,7 @@ export default async function mushaf({ params }) {
         delete leaf.dataset.ready;
       }
     });
+    printLeaf();
     [0, 1, -1, 2].forEach((d) => fill(page + d));
   };
 
@@ -199,7 +211,7 @@ export default async function mushaf({ params }) {
         location.hash = '#/quran';
       }),
       h('div', { class: 'reader-title' }, title, subtitle), listen,
-      iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' }))),
+      iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged, true), { className: 'drawer' }))),
     pager,
     iconButton('chevron', tr('Келесі бет', 'Следующая страница'), () => turnTo(page + perView(), 'smooth'), { class: 'icon-btn glass leaf-turn next' }),
     iconButton('chevron', tr('Алдыңғы бет', 'Предыдущая страница'), () => turnTo(page - perView(), 'smooth'), { class: 'icon-btn glass leaf-turn' }),
@@ -245,6 +257,7 @@ export default async function mushaf({ params }) {
     },
     destroy: () => {
       alive = false;
+      drop();
       off();
       removeEventListener('keydown', turnByKey);
       resizer.disconnect();

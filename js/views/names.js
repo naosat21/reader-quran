@@ -2,6 +2,7 @@ import { h, icon, link, panelTool, ringDial, toast } from '../dom.js';
 import { loadNames } from '../data.js';
 import { tr } from '../i18n.js';
 import { current, onChange, playPause } from '../player.js';
+import { printButton, setCards } from '../print.js';
 import { fold, foldArabic, isArabic } from '../search.js';
 import { state } from '../store.js';
 
@@ -146,6 +147,7 @@ export default async function names({ params }) {
   audio.addEventListener('ended', ended);
   addEventListener('keydown', keys);
   const off = onChange((now) => now.playing && active() && halt());
+  const drop = setCards({ name: title, title, lines: [tr('Құран Кәрім, 7:180', 'Священный Коран, 7:180')], items, notes: tr('Дереккөз: asyldin.kz, ықшамдалған', 'Источник: asyldin.kz, сокращено; перевод наш') });
   show(at);
 
   return {
@@ -154,13 +156,14 @@ export default async function names({ params }) {
       h('header', { class: 'page-head' }, h('h1', {}, title), h('p', { class: 'muted' },
         tr('Құранда: «Алланың көркем есімдері бар, Оған сол есімдермен дұға қылыңдар» деген мағынада айтылған. ', 'В Коране говорится, что у Аллаха самые прекрасные имена и взывать к Нему следует посредством их. '), link('#/quran/7/180', { class: 'text-link' }, tr('Ағраф, 7:180', 'Аль-Араф, 7:180')))),
       h('div', { class: 'two' }, panel, h('div', { class: 'stack side' },
-        h('div', { class: 'search' }, icon('search'), input), list, nothing,
+        h('div', { class: 'search' }, icon('search'), input), list, nothing, printButton(),
         h('section', { class: 'card stack credits' }, h('h2', {}, tr('Дереккөздер', 'Источники')),
           h('p', { class: 'muted' }, tr('Есімдер мен мағыналар: ', 'Имена и значения: '), outside(SOURCE, 'asyldin.kz'),
             tr(', Жамбыл облыстық орталық мешітінің порталы. Мәтін ықшамдалып, емлесі түзетілді.', ', портал центральной мечети Жамбылской области. Текст сокращён, перевод на русский наш.')),
           h('p', { class: 'muted' }, tr('Дыбысы: ', 'Озвучка: '), outside(RECORDINGS, 'Mohammed Sadiq, Eesa Inoon'), tr(' және Hakeem.gadi, Wikimedia Commons, ', ' и Hakeem.gadi, Wikimedia Commons, '), outside(LICENSE, 'CC BY-SA'), '.'))))),
     destroy: () => {
       halt();
+      drop();
       off();
       audio.removeEventListener('play', drawButtons);
       audio.removeEventListener('pause', drawButtons);

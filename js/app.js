@@ -1,7 +1,8 @@
-import { empty, h, icon, link } from './dom.js';
-import { desktop } from './chrome.js';
+import { empty, h, icon, link, toast } from './dom.js';
+import { desktop, setFocus } from './chrome.js';
+import { syncClock } from './clock.js';
 import { loadIndex } from './data.js';
-import { APP_NAME, tr } from './i18n.js';
+import { APP_NAME, duration, tr } from './i18n.js';
 import './install.js';
 import { initPlayer } from './player.js';
 import { drawSidebar, initShortcuts } from './sidebar.js';
@@ -9,7 +10,7 @@ import { state } from './store.js';
 import { loadHijri } from './time.js';
 import home from './views/home.js';
 
-const names = ['calendar', 'duas', 'hifz', 'khatm', 'names', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'settings', 'tasbih'];
+const names = ['azkar', 'calendar', 'duas', 'hifz', 'khatm', 'namaz', 'names', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'screen', 'settings', 'sources', 'tasbih'];
 const lazy = (name) => () => import(`./views/${name}.js`).then((module) => module.default);
 const VIEWS = {
   '': async () => home,
@@ -20,10 +21,11 @@ const openReader = lazy('reader');
 const TABS = [
   ['', 'home', 'Басты', 'Главная', ['']],
   ['quran', 'book', 'Құран', 'Коран', ['quran', 'page', 'saved', 'khatm', 'hifz']],
-  ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar']],
-  ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'duas', 'names']],
-  ['settings', 'grid', 'Мәзір', 'Ещё', ['settings']],
+  ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar', 'namaz', 'screen']],
+  ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'azkar', 'duas', 'names']],
+  ['settings', 'grid', 'Мәзір', 'Ещё', ['settings', 'sources']],
 ];
+const CLOCK_CHECK = 30 * 60000;
 const main = document.getElementById('main');
 const tabs = document.getElementById('tabs');
 const rail = document.getElementById('rail');
@@ -127,6 +129,7 @@ async function render(keepScroll = false) {
   const swap = () => {
     current?.destroy?.();
     current = result;
+    if (load !== openReader && name !== 'page') setFocus(false);
     main.dataset.view = name || 'home';
     main.replaceChildren(result.node);
     document.title = `${result.title} – ${APP_NAME}`;
@@ -143,6 +146,17 @@ async function render(keepScroll = false) {
     });
   } else swap();
   if (!keepScroll) main.focus({ preventScroll: true });
+}
+
+async function checkClock() {
+  const result = await syncClock();
+  if (!result?.changed) return;
+  const [name, id] = route();
+  if (name !== 'page' && !(name === 'quran' && id)) render(true);
+  if (!result.wrong) return;
+  const gap = duration(Math.round(Math.abs(result.shift) / 60000));
+  toast(result.shift < 0 ? tr(`Құрылғы сағаты ${gap} алда. Сайт дәл уақытты көрсетеді.`, `Часы устройства спешат на ${gap}. На сайте показано точное время.`)
+    : tr(`Құрылғы сағаты ${gap} артта. Сайт дәл уақытты көрсетеді.`, `Часы устройства отстают на ${gap}. На сайте показано точное время.`), 7000);
 }
 
 function trackScroll() {
@@ -173,6 +187,9 @@ async function boot() {
     render();
   });
   await render();
+  checkClock();
+  setInterval(checkClock, CLOCK_CHECK);
+  document.addEventListener('visibilitychange', () => document.hidden || checkClock());
   setTimeout(() => ['reader', 'mushaf', ...names].forEach((name) => lazy(name)().catch(() => {})), 300);
   if (!state.onboarded && !route()[0]) {
     const { onboard } = await import('./views/onboarding.js');

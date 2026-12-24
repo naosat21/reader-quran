@@ -13,6 +13,7 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
 const int = (v, min, max, fallback) => (Number.isInteger(v) && v >= min && v <= max ? v : fallback);
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const counts = (v) => (Array.isArray(v) ? v.slice(0, 20).map((n) => int(n, 0, 100, 0)) : []);
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
 function isRef(v) {
@@ -48,6 +49,7 @@ function clean(raw) {
   const s = isObject(raw) ? raw : {};
   const last = isObject(s.last) ? s.last : {};
   const tasbih = isObject(s.tasbih) ? s.tasbih : {};
+  const azkar = isObject(s.azkar) && isDate(s.azkar.date) ? s.azkar : null;
   const khatm = isObject(s.khatm) ? s.khatm : null;
   return {
     lang: oneOf(s.lang, ['kk', 'ru'], 'kk'),
@@ -63,6 +65,8 @@ function clean(raw) {
     asr: int(s.asr, 0, 1, 1),
     place: cleanPlace(s.place),
     last: isRef(`${last.s}:${last.a}`) ? { s: +last.s, a: +last.a } : null,
+    namaz: oneOf(s.namaz, ['man', 'woman'], 'man'),
+    azkar: azkar && { date: azkar.date, morning: counts(azkar.morning), evening: counts(azkar.evening), after: counts(azkar.after) },
     bookmarks: Array.isArray(s.bookmarks) ? [...new Set(s.bookmarks.filter(isRef))].slice(0, 2000) : [],
     hifz: cleanRecord(s.hifz, 6236, (k, x) => isRef(k) && isObject(x) && isDate(x.due) && { level: int(x.level, 0, 6, 0), due: x.due }),
     khatm: khatm && isDate(khatm.end) ? { end: khatm.end, page: int(khatm.page, 0, 604, 0), mark: isObject(khatm.mark) && isDate(khatm.mark.date) ? { date: khatm.mark.date, page: int(khatm.mark.page, 0, 604, 0) } : null } : null,

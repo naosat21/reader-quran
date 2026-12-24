@@ -1,4 +1,4 @@
-import { autoHide, desktop, keepAwake } from '../chrome.js';
+import { autoHide, desktop, focusSwitch, keepAwake } from '../chrome.js';
 import { h, icon, iconButton, link, openSheet, segmented, toggle } from '../dom.js';
 import { getAyah, index, loadSurah, pageOf, refExists, surahName } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
@@ -103,6 +103,7 @@ export default async function reader({ params, refresh }) {
     if (state.mode === 'page') location.hash = `#/page/${pageOf(s, position)}`;
     else refresh(position);
   };
+  const focus = focusSwitch(() => scrollTo(position));
   const listen = h('span', { class: 'slot' });
   const place = h('span', { class: 'muted' });
   const progress = h('span', { class: 'read-progress', 'aria-hidden': 'true' });
@@ -112,7 +113,7 @@ export default async function reader({ params, refresh }) {
     }),
     h('button', { type: 'button', class: 'reader-title', 'aria-label': tr(`${surah[state.lang]}. Аятқа өту`, `${surah[state.lang]}. Перейти к аяту`), click: () => openJump(s, (a) => scrollTo(a)) },
       h('strong', {}, `${s}. ${surah[state.lang]}`), place),
-    listen,
+    listen, focus.slot,
     iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged, true), { className: 'drawer' })),
     progress);
 
@@ -217,6 +218,7 @@ export default async function reader({ params, refresh }) {
     },
     destroy: () => {
       off();
+      focus.stop();
       drop();
       observer.disconnect();
       cleanup.forEach((stop) => stop());

@@ -11,7 +11,7 @@ import { save, state } from './store.js';
 const GROUPS = [
   [null, ['']],
   [['Оқу', 'Чтение'], ['quran', 'page/1', 'saved', 'hifz', 'khatm']],
-  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'tasbih', 'duas', 'names']],
+  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'namaz', 'azkar', 'tasbih', 'duas', 'names']],
 ];
 const byPath = new Map(SECTIONS.map((s) => [s[0], s]));
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -78,7 +78,7 @@ export function initShortcuts() {
     if (e.code === 'Slash') {
       e.preventDefault();
       openPalette();
-    } else if (e.code === 'Space' && current().s && !location.hash.startsWith('#/tasbih') && !e.target.closest('button, a, [role="option"]')) {
+    } else if (e.code === 'Space' && current().s && !/^#\/(tasbih|azkar)/.test(location.hash) && !e.target.closest('button, a, [role="option"]')) {
       e.preventDefault();
       playPause();
     }

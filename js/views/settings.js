@@ -1,4 +1,4 @@
-import { download, facts, h, icon, segmented, toast } from '../dom.js';
+import { download, h, icon, link, segmented, toast } from '../dom.js';
 import { loadAllSurahs, loadCities } from '../data.js';
 import { desktop } from '../chrome.js';
 import { tr } from '../i18n.js';
@@ -75,16 +75,7 @@ export default async function settings({ refresh }) {
           section(tr('Деректерім', 'Мои данные'), h('p', { class: 'muted' }, tr('Бетбелгілер мен белгілер тек осы құрылғыда сақталады. Телефон ауыстырсаңыз, файлға сақтап алыңыз.', 'Закладки и отметки хранятся только на этом устройстве. При смене телефона сохраните их в файл.')), backup(refresh))),
         h('div', { class: 'stack' }, section(tr('Оқу', 'Чтение'), displaySettings(() => {})())),
         h('div', { class: 'stack' }, section(tr('Қари', 'Чтец'), reciterList(refresh)),
-          section(tr('Дереккөздер', 'Источники'),
-            facts([
-              [tr('Арабша мәтін', 'Арабский текст'), 'Tanzil, AlQuran Cloud'],
-              [tr('Қазақша аударма', 'Казахский перевод'), 'Халифа Алтай, QuranEnc.com'],
-              [tr('Орысша аударма', 'Русский перевод'), 'Эльмир Кулиев'],
-              [tr('Алланың 99 есімі', '99 имён Аллаха'), 'asyldin.kz, Wikimedia Commons'],
-              [tr('Намаз, Қазақстан', 'Намаз, Казахстан'), tr('ҚМДБ, muftyat.kz', 'ДУМК, muftyat.kz')],
-              [tr('Намаз, басқа елдер', 'Намаз, другие страны'), 'AlAdhan'],
-              [tr('Қала іздеу', 'Поиск городов'), 'Open-Meteo'],
-            ]),
-            h('p', { class: 'muted' }, tr('Аударма мәтіні дереккөздегідей, өзгертусіз берілген.', 'Тексты переводов приведены как в источнике, без изменений.')))))),
+          link('#/sources', { class: 'card continue' }, icon('info'),
+            h('span', { class: 'grow' }, h('strong', {}, tr('Дереккөздер', 'Источники')), h('span', { class: 'muted' }, tr('Мәтін, уақыт және дыбыс қайдан алынған', 'Откуда взяты тексты, время и звук'))), icon('chevron'))))),
   };
 }

@@ -129,12 +129,12 @@ export function ask(title, text, yes, no, action) {
 }
 
 let toastTimer;
-export function toast(text) {
+export function toast(text, time = 2600) {
   const node = document.getElementById('toast');
   node.textContent = text;
   node.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => node.classList.remove('show'), time);
 }
 
 function makeDraggable(dialog, handle, close) {

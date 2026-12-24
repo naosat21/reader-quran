@@ -1,3 +1,4 @@
+import { now as exact } from '../clock.js';
 import { dayCell, empty, h, icon, iconButton, link, segmented } from '../dom.js';
 import { duration, formatDate, formatHijri, hijriDay, hijriSpan, monthTitle, prayerName, tr, untilPrayer, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
@@ -45,7 +46,7 @@ async function dayView(date, now, select) {
     h('section', { class: 'hero day-hero', 'data-sky': isToday ? skyAt(times, minutes) : 'day' },
       h('div', { class: 'day-now' },
         isToday
-          ? [h('p', { class: 'hero-name' }, untilPrayer(next.key)), h('p', { class: 'hero-count', 'data-end': Date.now() + next.left * 1000 }, clock(next.left)), h('p', {}, tr(`Уақыты ${next.time}`, `Время ${next.time}`))]
+          ? [h('p', { class: 'hero-name' }, untilPrayer(next.key)), h('p', { class: 'hero-count', 'data-end': exact() + next.left * 1000 }, clock(next.left)), h('p', {}, tr(`Уақыты ${next.time}`, `Время ${next.time}`))]
           : [h('p', { class: 'hero-name' }, tr('Күн ұзақтығы', 'Световой день')), h('p', { class: 'hero-count' }, `${Math.floor(daylight / 60)}:${String(daylight % 60).padStart(2, '0')}`), h('p', {}, `${times.sunrise} – ${times.maghrib}`)]),
       h('div', { class: 'day-date' },
         h('strong', {}, weekday(date)), h('span', {}, formatDate(date)), h('span', {}, formatHijri(toHijri(date)))),
@@ -111,7 +112,9 @@ export default async function prayer({ refresh }) {
   const month = h('div', { class: 'pane-month' });
   const links = h('div', { class: 'pair no-print' },
     link('#/ramadan', { class: 'card continue' }, icon('moon'), h('strong', { class: 'grow' }, tr('Ораза кестесі', 'График оразы')), icon('chevron')),
-    link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron')));
+    link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron')),
+    link('#/namaz', { class: 'card continue' }, icon('rug'), h('strong', { class: 'grow' }, tr('Намаз үйрену', 'Как совершать намаз')), icon('chevron')),
+    link('#/screen', { class: 'card continue' }, icon('screen'), h('strong', { class: 'grow' }, tr('Мешіт экраны', 'Экран для мечети')), icon('chevron')));
   const panes = h('div', { class: 'schedule', 'data-mode': 'day' }, h('div', { class: 'pane-day stack' }, day, links), month);
   const tabs = h('div', { class: 'schedule-tabs' });
   const drawTabs = () => tabs.replaceChildren(segmented(tr('Көрініс', 'Вид'), [['day', tr('Күн', 'День')], ['month', tr('Ай', 'Месяц')]], panes.dataset.mode, (mode) => {
@@ -153,15 +156,15 @@ export default async function prayer({ refresh }) {
     const fresh = await dayView(date, now, select).catch(() => null);
     if (fresh && mine === ticket) day.replaceChildren(fresh);
   };
-  let minute = Math.floor(Date.now() / 60000);
+  let minute = Math.floor(exact() / 60000);
   const timer = setInterval(() => {
     if (document.hidden || date !== now) return;
     const counter = day.querySelector('[data-end]');
     if (!counter) return;
-    const left = Math.round((counter.dataset.end - Date.now()) / 1000);
+    const left = Math.round((counter.dataset.end - exact()) / 1000);
     if (left > 0) counter.replaceChildren(...clock(left));
-    if (left > 0 && Math.floor(Date.now() / 60000) === minute) return;
-    minute = Math.floor(Date.now() / 60000);
+    if (left > 0 && Math.floor(exact() / 60000) === minute) return;
+    minute = Math.floor(exact() / 60000);
     refreshDay();
   }, 1000);
   return {

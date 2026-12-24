@@ -1,3 +1,4 @@
+import { now } from './clock.js';
 import { getJson, loadCities } from './data.js';
 import { cleanPlace, state } from './store.js';
 import { addDays, iso, minutesOf } from './time.js';
@@ -18,7 +19,7 @@ function offsetMinutes(zone, moment) {
 }
 
 export function nowAt(place) {
-  const moment = Date.now();
+  const moment = now();
   const zone = place ? place.tz : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const local = new Date(moment + offsetMinutes(zone, moment) * 60000);
   return {

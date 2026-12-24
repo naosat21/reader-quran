@@ -1,4 +1,4 @@
-import { desktop, keepAwake, showChrome } from '../chrome.js';
+import { desktop, focusSwitch, isFocused, keepAwake, showChrome } from '../chrome.js';
 import { h, icon, iconButton, openSheet, toast } from '../dom.js';
 import { getAyah, index, loadSurah, pageOf, surahName } from '../data.js';
 import { tr } from '../i18n.js';
@@ -69,6 +69,7 @@ export default async function mushaf({ params }) {
 
   const leaves = Array.from({ length: PAGES }, (_, i) => h('section', { class: 'leaf', 'aria-label': tr(`${i + 1}-бет`, `Страница ${i + 1}`) }));
   const pager = h('div', { class: 'pager', dir: 'rtl', tabindex: 0, 'aria-label': tr('Мұсхаф беттері', 'Страницы мусхафа') }, leaves);
+  const focus = focusSwitch();
   const title = h('strong', {});
   const subtitle = h('span', { class: 'muted' });
   const listen = h('span', { class: 'slot' });
@@ -198,7 +199,8 @@ export default async function mushaf({ params }) {
   });
   pager.addEventListener('click', (e) => {
     if (held || e.target.closest('button')) return;
-    if (desktop.matches && !String(getSelection())) openAt(e);
+    if (desktop.matches && e.target.closest('[data-ref]') && !String(getSelection())) openAt(e);
+    else if (desktop.matches && !isFocused()) return;
     else showChrome(document.body.classList.contains('chrome-hidden'));
   });
 
@@ -210,7 +212,7 @@ export default async function mushaf({ params }) {
       iconButton('back', tr('Сүрелер тізімі', 'Список сур'), () => {
         location.hash = '#/quran';
       }),
-      h('div', { class: 'reader-title' }, title, subtitle), listen,
+      h('div', { class: 'reader-title' }, title, subtitle), listen, focus.slot,
       iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged, true), { className: 'drawer' }))),
     pager,
     iconButton('chevron', tr('Келесі бет', 'Следующая страница'), () => turnTo(page + perView(), 'smooth'), { class: 'icon-btn glass leaf-turn next' }),
@@ -258,6 +260,7 @@ export default async function mushaf({ params }) {
     destroy: () => {
       alive = false;
       drop();
+      focus.stop();
       off();
       removeEventListener('keydown', turnByKey);
       resizer.disconnect();

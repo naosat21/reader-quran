@@ -1,8 +1,7 @@
-import { h, link } from '../dom.js';
-import { getAyah, refTitle } from '../data.js';
+import { h } from '../dom.js';
+import { getAyah } from '../data.js';
 import { tr } from '../i18n.js';
-import { state } from '../store.js';
-import { ayahActions } from './shared.js';
+import { ayahBrowser } from './shared.js';
 
 const GROUPS = [
   ['Кешірім сұрау', 'Прощение', ['7:23', '3:16', '3:147', '3:193', '23:118', '28:16', '21:87', '59:10']],
@@ -17,17 +16,24 @@ export const DUAS = GROUPS.flatMap((group) => group[2]);
 
 export default async function duas({ params }) {
   const title = tr('Құрандағы дұғалар', 'Дуа из Корана');
-  const active = Math.min(GROUPS.length - 1, Math.max(0, Math.trunc(+params[0]) || 0));
-  const items = await Promise.all(GROUPS[active][2].map(getAyah));
+  const browser = ayahBrowser({ translit: true });
+  let active = Math.min(GROUPS.length - 1, Math.max(0, Math.trunc(+params[0]) || 0));
+  const groups = h('div', { class: 'phrases', role: 'group', 'aria-label': tr('Тақырыптар', 'Темы') }, GROUPS.map(([kk, ru, refs], i) =>
+    h('button', { type: 'button', class: 'phrase-item', click: () => open(i) }, h('span', { class: 'row-text' }, h('strong', {}, tr(kk, ru))), h('small', {}, refs.length))));
+
+  async function open(i) {
+    active = i;
+    const items = await Promise.all(GROUPS[i][2].map(getAyah));
+    if (active !== i) return;
+    browser.load(items);
+    [...groups.children].forEach((item, n) => item.setAttribute('aria-pressed', String(n === i)));
+    if (groups.isConnected) history.replaceState(history.state, '', `#/duas/${i}`);
+  }
+  await open(active);
   return {
     title,
     node: h('div', { class: 'stack' },
       h('header', { class: 'page-head' }, h('h1', {}, title), h('p', { class: 'muted' }, tr('Дұға мәтіні аяттың ішінде келеді, сондықтан аят толық берілген.', 'Дуа приведены внутри аятов, поэтому аяты даны полностью.'))),
-      h('nav', { class: 'chips', 'aria-label': tr('Тақырыптар', 'Темы') }, GROUPS.map(([kk, ru], i) => link(`#/duas/${i}`, { class: 'chip', 'aria-current': i === active && 'page' }, tr(kk, ru)))),
-      items.map((x) => h('article', { class: 'ayah' },
-        h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, x.ar),
-        state.translit && h('p', { class: 'translit' }, x.tr),
-        h('p', { class: 'translation' }, x.text),
-        h('footer', { class: 'actions' }, link(`#/quran/${x.s}/${x.a}`, { class: 'ref' }, refTitle(x.s, x.a)), ayahActions(x))))),
+      h('div', { class: 'two' }, browser.panel, h('div', { class: 'stack side' }, groups, browser.list))),
   };
 }

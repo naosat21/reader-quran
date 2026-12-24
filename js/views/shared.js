@@ -1,4 +1,4 @@
-import { h, icon, iconButton, link, openSheet, toast } from '../dom.js';
+import { h, icon, iconButton, link, openSheet, panelTool, toast } from '../dom.js';
 import { openCard } from '../card.js';
 import { desktop } from '../chrome.js';
 import { index, pageOf, refTitle } from '../data.js';
@@ -98,6 +98,39 @@ export const ayahActions = (ayah, changed = () => {}) =>
     }),
     bookmarkButton(`${ayah.s}:${ayah.a}`, changed),
     iconButton('more', tr('Тағы әрекеттер', 'Другие действия'), (event) => openAyah(ayah, { changed, event })));
+
+export function ayahBrowser({ translit = false, changed = () => {} } = {}) {
+  const panel = h('section', { class: 'hero panel recite', 'data-sky': 'day' });
+  const list = h('div', { class: 'list picks' });
+  let items = [];
+  let at = 0;
+
+  const show = (i, jump = false) => {
+    at = (i + items.length) % items.length;
+    const x = items[at];
+    const ref = refTitle(x.s, x.a);
+    panel.replaceChildren(
+      h('div', { class: 'recite-head' }, link(`#/quran/${x.s}/${x.a}`, { class: 'hero-place' }, icon('book'), ref), ayahActions(x, changed)),
+      h('div', { class: 'recite-text' },
+        h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, x.ar),
+        translit && state.translit && h('p', { class: 'translit' }, x.tr),
+        h('p', { class: 'translation' }, x.text)),
+      items.length > 1 ? h('div', { class: 'counter-tools' },
+        panelTool('back', tr('Алдыңғы', 'Назад'), () => show(at - 1, true)),
+        h('span', { class: 'counter-total' }, `${at + 1} / ${items.length}`),
+        panelTool('chevron', tr('Келесі', 'Дальше'), () => show(at + 1, true), true)) : '');
+    [...list.children].forEach((row, n) => row.setAttribute('aria-pressed', String(n === at)));
+    if (jump && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+  };
+
+  const load = (next) => {
+    items = next;
+    list.replaceChildren(...items.map((x, i) => h('button', { type: 'button', class: 'row', click: () => show(i, true) },
+      h('span', { class: 'row-text' }, h('strong', {}, refTitle(x.s, x.a)), h('span', { class: 'muted line' }, x.text)))));
+    show(0);
+  };
+  return { panel, list, load };
+}
 
 export function openJump(s, choose) {
   openSheet(tr('Аятқа өту', 'Перейти к аяту'), tr('Жабу', 'Закрыть'), (close) => h('div', { class: 'stack' },

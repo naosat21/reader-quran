@@ -1,4 +1,4 @@
-import { empty, h, svg } from '../dom.js';
+import { empty, facts, h, icon, svg } from '../dom.js';
 import { tr } from '../i18n.js';
 import { distance } from '../prayer.js';
 import { state } from '../store.js';
@@ -13,6 +13,9 @@ export function bearing(from) {
   const x = Math.cos(from.lat * RAD) * Math.sin(KAABA.lat * RAD) - Math.sin(from.lat * RAD) * Math.cos(KAABA.lat * RAD) * Math.cos(dLng);
   return (Math.atan2(y, x) / RAD + 360) % 360;
 }
+
+const SIDES = [['солтүстік', 'север'], ['солтүстік-шығыс', 'северо-восток'], ['шығыс', 'восток'], ['оңтүстік-шығыс', 'юго-восток'], ['оңтүстік', 'юг'], ['оңтүстік-батыс', 'юго-запад'], ['батыс', 'запад'], ['солтүстік-батыс', 'северо-запад']];
+const sideName = (angle) => tr(...SIDES[Math.round(angle / 45) % 8]);
 
 export default async function qibla({ refresh }) {
   const title = tr('Құбыла', 'Кибла');
@@ -29,13 +32,13 @@ export default async function qibla({ refresh }) {
     ticks,
     sides.map((side, i) => {
       const a = i * 90 * RAD;
-      return svg('text', { x: 150 + 104 * Math.sin(a), y: 150 - 104 * Math.cos(a), class: i ? 'side' : 'side north' }, side);
+      return svg('text', { x: 150 + 104 * Math.sin(a), y: 150 - 104 * Math.cos(a), class: i ? 'mark-side' : 'mark-side north' }, side);
     }),
     svg('g', { transform: `rotate(${angle} 150 150)` },
       svg('path', { d: 'M150 52 L163 150 L150 140 L137 150 Z', class: 'needle' }),
       svg('rect', { x: 139, y: 26, width: 22, height: 22, rx: 3, class: 'kaaba' }),
       svg('path', { d: 'M139 33 H161', class: 'kaaba-band' })));
-  const status = h('p', { class: 'center muted', role: 'status' }, tr('Телефоныңызда компасты қосыңыз немесе бағытты солтүстіктен өлшеңіз.', 'Включите компас на телефоне или отмерьте угол от севера.'));
+  const status = h('p', { class: 'counter-hint', role: 'status' }, tr('Телефоныңызда компасты қосыңыз немесе бағытты солтүстіктен өлшеңіз.', 'Включите компас на телефоне или отмерьте угол от севера.'));
   let shown = 0;
   let active = false;
 
@@ -72,12 +75,19 @@ export default async function qibla({ refresh }) {
   return {
     title,
     node: h('div', { class: 'stack' }, head, h('div', { class: 'two' },
-      h('section', { class: 'card compass-card' }, compass),
-      h('section', { class: 'card stack center qibla-info' }, h('p', { class: 'angle' }, `${Math.round(angle)}°`),
-      h('p', { class: 'muted' }, tr(`солтүстіктен сағат тілі бағытымен. Қағбаға дейін ${Math.round(distance(from, KAABA))} км`, `от севера по часовой стрелке. До Каабы ${Math.round(distance(from, KAABA))} км`)),
-      status,
-      h('button', { type: 'button', class: 'btn', click: enable }, tr('Компасты қосу', 'Включить компас')),
-      h('p', { class: 'notice' }, tr('Металл мен магнит жанында компас қателесуі мүмкін.', 'Рядом с металлом и магнитами компас может ошибаться.'))))),
+      h('section', { class: 'hero panel qibla-panel', 'data-sky': 'day' }, compass,
+        h('p', { class: 'angle' }, `${Math.round(angle)}°`), status,
+        h('div', { class: 'panel-buttons' }, h('button', { type: 'button', class: 'btn light', click: enable }, icon('compass'), tr('Компасты қосу', 'Включить компас')))),
+      h('div', { class: 'stack side' },
+        h('section', { class: 'card stack' }, h('h2', {}, tr('Құбыла бағыты', 'Направление киблы')),
+          facts([[tr('Қала', 'Город'), state.place.name], [tr('Бағыты', 'Сторона света'), sideName(angle)], [tr('Солтүстіктен', 'От севера'), tr(`${Math.round(angle)}°, сағат тілі бағытымен`, `${Math.round(angle)}° по часовой`)], [tr('Қағбаға дейін', 'До Каабы'), `${Math.round(distance(from, KAABA))}\u00a0км`]])),
+        h('section', { class: 'card stack' }, h('h2', {}, tr('Қалай анықтау керек', 'Как определить')),
+          h('ol', { class: 'guide' }, [
+            tr('Телефонды жазық ұстаңыз.', 'Держите телефон ровно, экраном вверх.'),
+            tr('Компасты қосып, рұқсат беріңіз.', 'Включите компас и дайте разрешение.'),
+            tr('Жебе жоғары қарағанша бұрылыңыз.', 'Поворачивайтесь, пока стрелка не укажет вверх.'),
+          ].map((step) => h('li', {}, step))),
+          h('p', { class: 'notice' }, tr('Металл мен магнит жанында компас қателесуі мүмкін.', 'Рядом с металлом и магнитами компас может ошибаться.')))))),
     destroy: () => removeEventListener(eventName, listen),
   };
 }

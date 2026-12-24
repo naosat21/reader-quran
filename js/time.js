@@ -65,6 +65,11 @@ const EVENTS = [
   [12, 10, 0, ['Құрбан айт', 'Курбан айт']],
 ];
 
+export function eventOn(date) {
+  const { m, d } = toHijri(date);
+  return EVENTS.find((e) => e[0] === m && e[1] === d)?.[3];
+}
+
 export function upcomingEvents(today, count) {
   const { y } = toHijri(today);
   return [y, y + 1, y + 2]

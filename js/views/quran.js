@@ -66,7 +66,7 @@ export default async function quran({ params }) {
   let tab = params[0] === 'juz' ? 'juz' : 'surah';
   let ticket = 0;
   let timer;
-  const body = h('div', {});
+  const body = h('div', { class: 'stack' });
   const input = h('input', {
     type: 'search', class: 'field', placeholder: tr('Сүре, сөз немесе 2:255', 'Сура, слово или 2:255'),
     'aria-label': tr('Құраннан іздеу', 'Поиск по Корану'), autocomplete: 'off', maxlength: 80,
@@ -77,8 +77,16 @@ export default async function quran({ params }) {
   });
 
   const last = state.last || { s: 1, a: 1 };
-  const mushafLink = () => link(`#/page/${pageOf(last.s, last.a)}`, { class: 'card continue mushaf-link' }, icon('page'),
-    h('span', { class: 'grow' }, h('strong', {}, tr('Мұсхаф', 'Мусхаф')), h('span', { class: 'muted' }, tr(`604 бет, ${pageOf(last.s, last.a)}-беттен ашу`, `604 страницы, открыть на ${pageOf(last.s, last.a)}-й`))), icon('chevron'));
+  const surah = index.surahs[last.s - 1];
+  const resume = () => h('section', { class: 'hero resume', 'data-sky': 'day' },
+    h('p', { class: 'resume-ar', lang: 'ar', dir: 'rtl' }, surah.ar),
+    h('div', { class: 'resume-text' },
+      h('p', {}, state.last ? tr('Оқуды жалғастыру', 'Продолжить чтение') : tr('Оқуды бастау', 'Начать чтение')),
+      h('strong', {}, `${surahName(last.s)}, `, h('span', {}, tr(`${last.a}-аят`, `аят ${last.a}`))),
+      h('span', { class: 'resume-bar', role: 'img', 'aria-label': `${last.a} / ${surah.count}` }, h('span', { style: { width: `${(last.a / surah.count) * 100}%` } }))),
+    h('div', { class: 'panel-buttons' },
+      link(`#/page/${pageOf(last.s, last.a)}`, { class: 'btn clear' }, icon('page'), tr(`Мұсхаф, ${pageOf(last.s, last.a)}-бет`, `Мусхаф, стр. ${pageOf(last.s, last.a)}`)),
+      link(`#/quran/${last.s}/${last.a}`, { class: 'btn light' }, icon('book'), tr('Оқу', 'Читать'))));
 
   const tabs = () => h('div', { class: 'segmented', role: 'group', 'aria-label': tr('Тізім түрі', 'Вид списка') },
     [['surah', tr('Сүрелер', 'Суры')], ['juz', tr('Паралар', 'Джузы')]].map(([key, label]) =>
@@ -92,7 +100,7 @@ export default async function quran({ params }) {
     const query = input.value.trim();
     history.replaceState(history.state, '', query ? `#/quran/search/${encodeURIComponent(query)}` : tab === 'juz' ? '#/quran/juz' : '#/quran');
     if (!query) {
-      body.replaceChildren(mushafLink(), tabs(), h('div', { class: 'list columns' }, tab === 'surah' ? index.surahs.map(surahRow) : index.juzs.map(juzRow)));
+      body.replaceChildren(resume(), tabs(), h('div', { class: 'list columns' }, tab === 'surah' ? index.surahs.map(surahRow) : index.juzs.map(juzRow)));
       return;
     }
     const ref = parseQuery(query);
@@ -119,8 +127,7 @@ export default async function quran({ params }) {
   return {
     title: tr('Құран', 'Коран'),
     node: h('div', { class: 'stack' },
-      h('header', { class: 'page-head' }, h('h1', {}, tr('Құран Кәрім', 'Священный Коран'))),
-      h('div', { class: 'search' }, icon('search'), input), body),
+      h('header', { class: 'page-head split quran-head' }, h('h1', {}, tr('Құран Кәрім', 'Священный Коран')), h('div', { class: 'search' }, icon('search'), input)), body),
     destroy: () => {
       ticket = -1;
       clearTimeout(timer);

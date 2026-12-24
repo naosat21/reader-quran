@@ -64,6 +64,11 @@ export const monthTitle = (date) => tr(`${parts(date).y} жыл, ${MONTHS_ALONE.
 export const hijriMonth = (m) => HIJRI[state.lang][m - 1];
 export const hijriDay = (x) => `${x.d} ${hijriMonth(x.m)}`;
 export const formatHijri = (x) => tr(`${x.d} ${hijriMonth(x.m)} ${x.y} ж.`, `${x.d} ${hijriMonth(x.m)} ${x.y} г. х.`);
+export function hijriSpan(from, to) {
+  const year = (x) => solid(tr(`${x.y} ж.`, `${x.y} г. х.`));
+  if (from.m === to.m) return `${hijriMonth(from.m)} ${year(from)}`;
+  return `${hijriMonth(from.m)}${from.y === to.y ? '' : ` ${year(from)}`} – ${hijriMonth(to.m)} ${year(to)}`;
+}
 export const prayerName = (key) => tr(...PRAYER_NAMES[key]);
 
 export const untilPrayer = (key) => tr(...UNTIL[key]);

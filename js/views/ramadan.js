@@ -1,4 +1,4 @@
-import { dayCell, empty, h, icon, iconButton } from '../dom.js';
+import { dayCell, empty, facts, h, icon, iconButton } from '../dom.js';
 import { days, duration, formatDate, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nowAt, today } from '../prayer.js';
@@ -18,9 +18,7 @@ export function fastingStep(r, date, minutes, times, tomorrow) {
 
 function summary(r, now, dates, times) {
   const inside = now >= r.start && now < r.eid;
-  const facts = h('dl', { class: 'facts' },
-    [[tr('Басталуы', 'Начало'), formatDate(r.start)], [tr('Қадір түні', 'Ночь Кадыр'), tr(`${formatDate(dates[QADR_EVE])} кешінде`, `вечером ${formatDate(dates[QADR_EVE])}`)], [tr('Ораза айт', 'Ораза айт'), formatDate(r.eid)]]
-      .map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+  const keyDates = facts([[tr('Басталуы', 'Начало'), formatDate(r.start)], [tr('Қадір түні', 'Ночь Кадыр'), tr(`${formatDate(dates[QADR_EVE])} кешінде`, `вечером ${formatDate(dates[QADR_EVE])}`)], [tr('Ораза айт', 'Ораза айт'), formatDate(r.eid)]]);
   if (inside) {
     const day = diffDays(r.start, now);
     const step = fastingStep(r, now, nowAt(state.place).minutes, times[day], times[day + 1]);
@@ -28,13 +26,13 @@ function summary(r, now, dates, times) {
       h('p', {}, tr(`Рамазанның ${day + 1}-күні`, `${day + 1}-й день Рамадана`)),
       step
         ? [h('p', { class: 'hero-name' }, step.label), h('p', { class: 'hero-time' }, step.time), h('p', { class: 'hero-left' }, tr(`${duration(step.left)} қалды`, `осталось ${duration(step.left)}`))]
-        : h('p', { class: 'hero-name' }, tr('Соңғы ораза аяқталды. Ораза айт құтты болсын!', 'Последний пост завершён. С праздником Ораза айт!')), facts);
+        : h('p', { class: 'hero-name' }, tr('Соңғы ораза аяқталды. Ораза айт құтты болсын!', 'Последний пост завершён. С праздником Ораза айт!')), keyDates);
   }
   const left = diffDays(now, r.start);
-  return h('section', { class: 'hero', 'data-sky': 'night' },
+  return h('section', { class: 'hero', 'data-sky': 'day' },
     h('p', { class: 'hero-name' }, left > 0 ? tr('Рамазанға дейін', 'До Рамадана') : tr('Рамазан өтті', 'Рамадан прошёл')),
     h('p', { class: 'hero-time medium' }, left > 0 ? days(left) : r.start.slice(0, 4)),
-    h('p', { class: 'hero-left' }, tr(`Ораза ұзақтығы: ${duration(fastLength(times[0]))} – ${duration(fastLength(times.at(-1)))}`, `Длина поста: от ${duration(fastLength(times[0]))} до ${duration(fastLength(times.at(-1)))}`)), facts);
+    h('p', { class: 'hero-left' }, tr(`Ораза ұзақтығы: ${duration(fastLength(times[0]))} – ${duration(fastLength(times.at(-1)))}`, `Длина поста: от ${duration(fastLength(times[0]))} до ${duration(fastLength(times.at(-1)))}`)), keyDates);
 }
 
 function yearsCard(year, now, redraw) {

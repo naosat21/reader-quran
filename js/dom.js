@@ -45,6 +45,26 @@ export const empty = (iconName, title, text, action) =>
 export const dayCell = (number, name, small) => h('span', { class: 'day-cell' }, h('span', { class: 'day-number' }, number), h('span', {}, h('strong', {}, name), h('small', {}, small)));
 export const ornament = (side = 'start') => h('span', { class: `ornament ${side}`, 'aria-hidden': 'true' });
 
+const CIRCLE = 2 * Math.PI * 130;
+
+export function ringDial(tag, props, ...kids) {
+  const ring = svg('circle', { cx: 140, cy: 140, r: 130, class: 'ring', 'stroke-dasharray': CIRCLE });
+  const node = h(tag, { class: 'bead', ...props },
+    svg('svg', { viewBox: '0 0 280 280', 'aria-hidden': 'true' }, svg('circle', { cx: 140, cy: 140, r: 130, class: 'ring-track' }), ring),
+    h('span', { class: 'bead-text' }, kids));
+  const fill = (share) => {
+    ring.style.strokeDashoffset = CIRCLE * (1 - Math.min(1, share));
+    ring.classList.toggle('empty', !share);
+  };
+  fill(0);
+  return { node, fill };
+}
+
+export const panelTool = (glyph, label, click, after = false) =>
+  h('button', { type: 'button', class: 'counter-tool', click }, !after && icon(glyph), h('span', {}, label), after && icon(glyph));
+
+export const facts = (rows) => h('dl', { class: 'facts' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+
 export function dropdown(label, options, value, change) {
   const text = h('span', {}, options.find(([v]) => v === value)?.[1]);
   const button = h('button', { type: 'button', class: 'dropdown', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': `${label}: ${text.textContent}`, click: () => open() }, text, icon('chevron'));

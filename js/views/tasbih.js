@@ -1,4 +1,4 @@
-import { h, icon, segmented, svg, toast } from '../dom.js';
+import { h, panelTool, ringDial, segmented, toast } from '../dom.js';
 import { tr } from '../i18n.js';
 import { save, state } from '../store.js';
 
@@ -10,8 +10,6 @@ const PHRASES = [
   ['أَسْتَغْفِرُ اللَّهَ', 'Әстағфируллаһ', 'Астагфируллах', 'Алладан кешірім сұраймын', 'Прошу прощения у Аллаха'],
 ];
 export const phraseName = (i) => tr(PHRASES[i][1], PHRASES[i][2]);
-const CIRCLE = 2 * Math.PI * 130;
-
 const SERIES = 3;
 
 export default async function tasbih() {
@@ -47,18 +45,14 @@ export default async function tasbih() {
   const number = h('span', { class: 'bead-number' });
   const goal = h('span', { class: 'bead-goal' });
   const total = h('span', { class: 'counter-total' });
-  const ring = svg('circle', { cx: 140, cy: 140, r: 130, class: 'ring', 'stroke-dasharray': CIRCLE });
-  const button = h('button', { type: 'button', class: 'bead', 'aria-label': tr('Санау', 'Считать') },
-    svg('svg', { viewBox: '0 0 280 280', 'aria-hidden': 'true' }, svg('circle', { cx: 140, cy: 140, r: 130, class: 'ring-track' }), ring),
-    h('span', { class: 'bead-text' }, number, goal));
-  const tool = (glyph, label, click) => h('button', { type: 'button', class: 'counter-tool', click }, icon(glyph), h('span', {}, label));
-  const undoButton = tool('back', tr('Артқа', 'Назад'), undo);
-  const counter = h('section', { class: 'hero counter', 'data-sky': 'day', click: (e) => {
+  const { node: button, fill } = ringDial('button', { type: 'button', 'aria-label': tr('Санау', 'Считать') }, number, goal);
+  const undoButton = panelTool('back', tr('Артқа', 'Назад'), undo);
+  const counter = h('section', { class: 'hero panel counter', 'data-sky': 'day', click: (e) => {
     if (!e.target.closest('.counter-tools')) tap();
   } },
   h('div', { class: 'phrase' }, arabic, name, meaning), button,
   h('p', { class: 'counter-hint' }, tr('Санау үшін карточканың кез келген жерін басыңыз', 'Нажимайте в любом месте карточки'), h('span', { class: 'keys' }, tr(' немесе ', ' или '), h('kbd', {}, tr('Бос орын', 'Пробел')))),
-  h('div', { class: 'counter-tools' }, undoButton, total, tool('reset', tr('Тазалау', 'Сбросить'), restart)));
+  h('div', { class: 'counter-tools' }, undoButton, total, panelTool('reset', tr('Тазалау', 'Сбросить'), restart)));
 
   const phrases = h('div', { class: 'phrases', role: 'group', 'aria-label': tr('Зікірлер', 'Зикры') }, PHRASES.map((p, i) => h('button', { type: 'button', class: 'phrase-item', click: () => {
     set({ phrase: i, count: 0, series: false });
@@ -86,8 +80,7 @@ export default async function tasbih() {
     goal.textContent = t.target ? `/ ${t.target}` : '';
     total.textContent = tr(`Барлығы: ${t.total}`, `Всего: ${t.total}`);
     undoButton.disabled = !t.count;
-    ring.style.strokeDashoffset = CIRCLE * (1 - (t.target ? Math.min(1, t.count / t.target) : 0));
-    ring.classList.toggle('empty', !t.count || !t.target);
+    fill(t.target ? t.count / t.target : 0);
     if (moved) button.animate([{ scale: 0.97 }, { scale: complete ? 1.04 : 1.01 }, { scale: 1 }], { duration: complete ? 420 : 180, easing: 'cubic-bezier(.2,1.4,.4,1)' });
     [...phrases.children].forEach((item, i) => item.setAttribute('aria-pressed', String(i === t.phrase)));
     [...steps.children].forEach((step, i) => {
@@ -109,7 +102,7 @@ export default async function tasbih() {
   return {
     title,
     node: h('div', { class: 'stack' }, h('header', { class: 'page-head' }, h('h1', {}, title)),
-      h('div', { class: 'two tasbih' }, counter, h('div', { class: 'stack tasbih-side' }, phrases,
+      h('div', { class: 'two tasbih' }, counter, h('div', { class: 'stack side' }, phrases,
         h('section', { class: 'card stack' }, h('h2', {}, tr('Мақсат', 'Цель')), targets),
         h('section', { class: 'card stack' }, h('h2', {}, tr('Намаздан кейінгі тәсбих', 'Тасбих после намаза')), steps, series,
           h('p', { class: 'muted' }, tr('Парыз намаздан кейін 33 реттен айтылады: Муслим, 597.', 'По 33 раза после обязательного намаза: Муслим, 597.')))))),

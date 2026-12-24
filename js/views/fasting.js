@@ -4,28 +4,11 @@ import { days, duration, formatDate, tr } from '../i18n.js';
 import { save, state } from '../store.js';
 import { addDays, diffDays, minutesOf } from '../time.js';
 import { bookPages, dailyGoal, markPage, PAGES } from './khatm.js';
+import { FASTING_DUAS } from './fastingduas.js';
 import { QADR_EVE } from './ramadan.js';
 
 const LAST_TEN = 20;
 const AFTER_IFTAR = 60;
-
-const DUAS = {
-  suhur: () => [tr('Сәресі', 'Сухур'), {
-    text: tr('Алла Тағаланың разылығы үшін таң атқаннан күн батқанға дейін Рамазан айының оразасын ұстауға ниет еттім.', 'Ради довольства Всевышнего Аллаха намереваюсь держать пост месяца Рамадан от рассвета до заката.'),
-    note: tr('Ораза ниеті. Ниет жүрекпен жасалады, тілмен айтқан да жақсы. Дереккөз: informburo.kz', 'Намерение поста. Оно совершается сердцем, хорошо произнести и вслух. Источник: informburo.kz'),
-  }],
-  iftar: () => [tr('Ауызашар', 'Ифтар'), {
-    arabic: 'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ',
-    text: tr('Шөл басылды, тамырларға нәр жүгірді, Алла қаласа, сауабы жазылды.', 'Жажда ушла, жилы напитались влагой, и награда записана, если пожелает Аллах.'),
-    more: tr('Уа, Жаратқан Ием! Сенің разылығың үшін ораза ұстадым, Саған иман келтірдім, Саған тәуекел еттім, Сен берген ризықпен ауыз аштым. Уа, кешірімді Алла! Менің алдыңғы және соңғы күнә-кемшіліктерімді кешір!', 'О Создатель! Ради Твоего довольства я держал пост, в Тебя уверовал, на Тебя уповаю, Твоим уделом разговелся. О Прощающий Аллах! Прости мои прошлые и будущие грехи!'),
-    note: tr('Арабшасы: Әбу Дәуіт, 2357. Қазақшасы: informburo.kz', 'Арабский текст: Абу Дауд, 2357. Дуа на казахском: informburo.kz, перевод наш'),
-  }],
-  qadr: () => [tr('Қадір түні', 'Кадыр'), {
-    arabic: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي',
-    text: tr('Я, Алла, расында, Сен – Кешірімдісің, кешіруді жақсы көресің. Мені кешіре гөр.', 'О Аллах, поистине, Ты Прощающий и любишь прощать, прости же меня.'),
-    note: tr('Айша анамызға Пайғамбарымыз ﷺ үйреткен дұға. Ибн Мәжә, 3850', 'Этой дуа Пророк ﷺ научил Аишу. Ибн Маджа, 3850'),
-  }],
-};
 
 export const isFasting = (r, date) => date >= addDays(r.start, -1) && date < r.eid;
 
@@ -61,8 +44,8 @@ export function fastingDua(r, date, minutes, times) {
   const body = h('div', { class: 'stack' });
   const tabs = h('div', {});
   const show = (key) => {
-    const dua = DUAS[key]()[1];
-    tabs.replaceChildren(segmented(tr('Дұға', 'Дуа'), Object.entries(DUAS).map(([k, make]) => [k, make()[0]]), key, show));
+    const dua = FASTING_DUAS[key]()[1];
+    tabs.replaceChildren(segmented(tr('Дұға', 'Дуа'), Object.entries(FASTING_DUAS).map(([k, make]) => [k, make()[0]]), key, show));
     body.replaceChildren(
       dua.arabic ? h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, dua.arabic) : '',
       h('p', { class: 'translation' }, dua.text),

@@ -1,6 +1,7 @@
 import { dayCell, empty, h, icon, iconButton, link, segmented } from '../dom.js';
-import { duration, formatDate, formatHijri, hijriDay, monthTitle, prayerName, tr, untilPrayer, weekday, weekdayShort } from '../i18n.js';
+import { duration, formatDate, formatHijri, hijriDay, hijriSpan, monthTitle, prayerName, tr, untilPrayer, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
+import { setSheet } from '../print.js';
 import { dayTimes, nextPrayer, nowAt, TIMES, today } from '../prayer.js';
 import { state } from '../store.js';
 import { addDays, minutesOf, toHijri } from '../time.js';
@@ -59,6 +60,18 @@ async function dayView(date, now, select) {
     !isToday && h('button', { type: 'button', class: 'btn quiet', click: () => select(now) }, tr('Бүгінге оралу', 'Вернуться к сегодня')));
 }
 
+const paper = (dates, rows) => ({
+  name: tr(`Намаз кестесі, ${monthTitle(dates[0])}, ${state.place.name}`, `Расписание намаза, ${monthTitle(dates[0])}, ${state.place.name}`),
+  title: tr('Намаз кестесі', 'Расписание намаза'),
+  place: state.place.name,
+  period: monthTitle(dates[0]),
+  hijri: hijriSpan(toHijri(dates[0]), toHijri(dates.at(-1))),
+  head: [{ text: tr('Күні', 'Дата') }, { text: tr('Апта күні', 'День недели') }, { text: tr('Хижра', 'Хиджра') }, ...TIMES.map((k) => ({ text: k === 'sunrise' ? tr('Күн', 'Восход') : prayerName(k), main: k !== 'sunrise' }))],
+  rows: dates.map((d, i) => ({ mark: dayOfWeek(d) === 5 && 'friday', cells: [+d.slice(8), weekday(d), hijriDay(toHijri(d)), ...TIMES.map((k) => rows[i][k])] })),
+  notes: [state.place.kind === 'kz' ? tr('Дереккөз: ҚМДБ, muftyat.kz', 'Источник: ДУМК, muftyat.kz') : tr('Дереккөз: AlAdhan. Жергілікті мешіттің уақытымен салыстырыңыз', 'Источник: AlAdhan. Сверяйте с местной мечетью'),
+    rows.some((t) => t.approx) && tr('. Уақыт шамамен, 1–2 минут айырмашылық болуы мүмкін.', '. Время приблизительное, возможна разница 1–2 минуты.')],
+});
+
 async function monthView(date, now, select) {
   const dates = monthDates(date);
   const rows = await Promise.all(dates.map((d) => dayTimes(state.place, d)));
@@ -70,7 +83,7 @@ async function monthView(date, now, select) {
     h('tbody', {}, dates.map((d, i) => h('tr', { class: `${d === now ? 'today ' : ''}${d < now ? 'past ' : ''}${dayOfWeek(d) === 5 ? 'friday ' : ''}${d === date && d !== now ? 'chosen' : ''}`, click: () => select(d) },
       h('th', { scope: 'row' }, dayCell(+d.slice(8), dayName(d), hijriDay(toHijri(d)))),
       TIMES.map((k) => h('td', { class: k === 'sunrise' ? 'faint' : 'strong' }, rows[i][k])))))));
-  return h('div', { class: 'stack' },
+  const node = h('div', { class: 'stack' },
     h('div', { class: 'day-nav' },
       iconButton('back', tr('Алдыңғы ай', 'Предыдущий месяц'), () => select(shiftMonth(date, -1))),
       h('strong', { class: 'center' }, monthTitle(date)),
@@ -80,6 +93,7 @@ async function monthView(date, now, select) {
       h('button', { type: 'button', class: 'btn', click: exportMonth }, icon('bell'), tr('Телефонға еске салғыш', 'Напоминания в телефон')),
       h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))),
     h('p', { class: 'muted no-print' }, tr('Еске салғыш файлын ашсаңыз, сайт жабық тұрса да, телефон күнтізбесі намаз уақытын еске салады.', 'Откройте файл с напоминаниями, и календарь телефона сообщит о намазе, даже если сайт закрыт.')));
+  return { node, sheet: paper(dates, rows) };
 }
 
 export default async function prayer({ refresh }) {
@@ -92,6 +106,7 @@ export default async function prayer({ refresh }) {
   let now = today();
   let date = now;
   let ticket = 0;
+  let drop = () => {};
   const day = h('div', {});
   const month = h('div', { class: 'pane-month' });
   const links = h('div', { class: 'pair no-print' },
@@ -117,11 +132,14 @@ export default async function prayer({ refresh }) {
       const [a, b] = await Promise.all([dayView(date, now, select), monthView(date, now, select)]);
       if (mine !== ticket) return;
       day.replaceChildren(a);
-      month.replaceChildren(b);
+      month.replaceChildren(b.node);
+      drop();
+      drop = setSheet(b.sheet);
       focusRow(top);
     } catch {
       if (mine !== ticket) return;
       month.replaceChildren();
+      drop();
       day.replaceChildren(empty('clock', tr('Уақыт жүктелмеді', 'Время не загрузилось'), tr('Интернетті тексеріп, қайталап көріңіз.', 'Проверьте интернет и попробуйте ещё раз.'),
         h('button', { type: 'button', class: 'btn', click: () => select(date) }, tr('Қайталау', 'Повторить'))));
     }
@@ -155,6 +173,7 @@ export default async function prayer({ refresh }) {
     mounted: () => focusRow(),
     destroy: () => {
       ticket = -1;
+      drop();
       clearInterval(timer);
     },
   };

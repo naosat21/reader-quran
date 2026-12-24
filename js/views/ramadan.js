@@ -1,9 +1,11 @@
 import { dayCell, empty, facts, h, icon, iconButton } from '../dom.js';
-import { days, duration, formatDate, tr, weekday, weekdayShort } from '../i18n.js';
+import { days, duration, formatDate, hijriMonth, prayerName, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nowAt, today } from '../prayer.js';
 import { state } from '../store.js';
 import { addDays, currentRamadan, diffDays, minutesOf, ramadan } from '../time.js';
+import { setSheet } from '../print.js';
+import { FASTING_DUAS } from './fastingduas.js';
 import { choosePlace, placeButton } from './place.js';
 
 export const QADR_EVE = 25;
@@ -45,6 +47,32 @@ function yearsCard(year, now, redraw) {
         h('span', { class: 'muted' }, r.official ? tr('ҚМДБ', 'ДУМК') : tr('болжамды', 'предварительно'))))));
 }
 
+function paper(r, dates, times) {
+  const year = r.start.slice(0, 4);
+  const duas = [FASTING_DUAS.suhur()[1], FASTING_DUAS.iftar()[1]];
+  return {
+    name: tr(`Ораза кестесі ${year}, ${state.place.name}`, `График оразы ${year}, ${state.place.name}`),
+    title: tr(`Ораза кестесі ${year}`, `График оразы ${year}`),
+    place: state.place.name,
+    period: `${formatDate(r.start)} – ${formatDate(addDays(r.eid, -1))}`,
+    hijri: tr(`${hijriMonth(9)} ${r.year} ж., ${days(r.length)}`, `${hijriMonth(9)} ${r.year} г. х., ${days(r.length)}`),
+    head: [{ text: '№' }, { text: tr('Күні', 'Дата') }, { text: tr('Апта күні', 'День недели') }, { text: tr('Ауыз бекіту', 'Сухур до'), main: true }, { text: tr('Күн', 'Восход') },
+      { text: prayerName('dhuhr') }, { text: prayerName('asr') }, { text: tr('Ауызашар', 'Ифтар'), main: true }, { text: prayerName('isha') }],
+    rows: dates.map((date, i) => {
+      const t = times[i];
+      return {
+        mark: i === QADR_EVE ? 'gold' : new Date(date).getUTCDay() === 5 && 'friday',
+        cells: [i + 1, formatDate(date), i === QADR_EVE ? tr(`${weekday(date)}, Қадір түні`, `${weekday(date)}, ночь Кадыр`) : weekday(date), t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha],
+      };
+    }),
+    boxes: [{ title: tr('Сәресіде: ораза ниеті', 'На сухуре: намерение'), text: duas[0].text }, { title: tr('Ауызашарда: дұға', 'На ифтаре: дуа'), arabic: duas[1].arabic, text: duas[1].text }],
+    notes: [tr(`Ораза айт: ${formatDate(r.eid)}. `, `Ораза айт: ${formatDate(r.eid)}. `),
+      r.official ? tr('Күндерді ҚМДБ бекіткен. ', 'Даты утверждены ДУМК. ') : tr('Күндер болжамды, нақтысын ҚМДБ жариялайды. ', 'Даты предварительные, точные объявит ДУМК. '),
+      state.place.kind === 'kz' ? tr('Уақыт дереккөзі: muftyat.kz', 'Источник времени: muftyat.kz') : tr('Уақыт дереккөзі: AlAdhan', 'Источник времени: AlAdhan'),
+      times.some((t) => t.approx) && tr('. Уақыт шамамен, 1–2 минут айырмашылық болуы мүмкін.', '. Время приблизительное, возможна разница 1–2 минуты.')],
+  };
+}
+
 async function schedule(year, now, redraw) {
   const r = ramadan(year);
   const dates = Array.from({ length: r.length }, (_, i) => addDays(r.start, i));
@@ -56,7 +84,7 @@ async function schedule(year, now, redraw) {
     { date, time: times[i].fajr, title: tr('Ауыз бекіту уақыты', 'Окончание сухура'), alarm: 30 },
     { date, time: times[i].maghrib, title: tr('Ауызашар', 'Ифтар'), alarm: 10 },
   ]));
-  return h('div', { class: 'stack ramadan-page' },
+  const node = h('div', { class: 'stack ramadan-page' },
     h('div', { class: 'day-nav' },
       iconButton('back', tr('Алдыңғы жыл', 'Предыдущий год'), () => redraw(year - 1)),
       h('div', { class: 'center' }, h('strong', {}, tr(`Рамазан ${r.start.slice(0, 4)}`, `Рамадан ${r.start.slice(0, 4)}`)),
@@ -83,6 +111,7 @@ async function schedule(year, now, redraw) {
           h('td', { class: 'strong' }, t.maghrib));
       })))),
     yearsCard(year, now, redraw));
+  return { node, sheet: paper(r, dates, times) };
 }
 
 export default async function view({ refresh }) {
@@ -95,17 +124,25 @@ export default async function view({ refresh }) {
   const now = today();
   const body = h('div', {});
   let ticket = 0;
+  let drop = () => {};
   const redraw = async (year) => {
     const mine = ++ticket;
     let content;
+    let sheet;
     try {
-      content = await schedule(year, now, redraw);
+      ({ node: content, sheet } = await schedule(year, now, redraw));
     } catch {
       content = empty('clock', tr('Кесте жүктелмеді', 'График не загрузился'), tr('Интернетті тексеріп, қайталап көріңіз.', 'Проверьте интернет и попробуйте ещё раз.'),
         h('button', { type: 'button', class: 'btn', click: () => redraw(year) }, tr('Қайталау', 'Повторить')));
     }
-    if (mine === ticket) body.replaceChildren(content);
+    if (mine !== ticket) return;
+    body.replaceChildren(content);
+    drop();
+    if (sheet) drop = setSheet(sheet);
   };
   await redraw(currentRamadan(now).year);
-  return { title, node: h('div', { class: 'stack' }, head, body) };
+  return { title, node: h('div', { class: 'stack' }, head, body), destroy: () => {
+    ticket = -1;
+    drop();
+  } };
 }

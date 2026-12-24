@@ -1003,14 +1003,48 @@ kbd { display: inline-block; padding: 2px 7px; border-radius: 7px; border: 1px s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+#print { display: none; }
+@page { size: A4 portrait; margin: 0; }
 @media print {
-  th, td { padding: 3px 8px; }
-  .times tbody tr { height: auto; opacity: 1; }
-  .day-number { width: 24px; height: 24px; }
+  :root, [data-theme="dark"] { --ink: #000; --muted: #333; --accent: #0e6146; --card: #fff; --bg: #fff; --soft: #eee; --line: #bbb; }
+  html, body { background: #fff; }
   body { padding: 0; }
-  .backdrop, .tabs, .rail, .player, .toast, .btn, .icon-btn, .no-print, .hero, .notice, .schedule-tabs, .pane-day { display: none !important; }
-  :root, [data-theme="dark"] { --ink: #000; --muted: #333; --accent: #000; --card: #fff; --bg: #fff; --soft: #eee; --line: #999; }
-  main { padding: 0; max-width: none; }
-  .ramadan-page, .schedule { display: block !important; }
-  .table-wrap { max-height: none !important; overflow: visible !important; }
+  main { padding: 14mm; max-width: none; }
+  .backdrop, .tabs, .rail, .player, .toast, .btn, .icon-btn, .reader-head, .no-print { display: none !important; }
+  .ayah, .card, .row { break-inside: avoid; }
+  body:has(.paper) > :not(#print) { display: none !important; }
+  #print { display: block; }
 }
+.paper { display: flex; flex-direction: column; gap: 4mm; box-sizing: border-box; width: 210mm; height: 296mm; overflow: hidden; color: #17201b; background: #fff; font-size: 9.5pt; line-height: 1.25; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.paper-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: 6mm; height: 36mm; flex: none; padding: 0 21mm; overflow: hidden; color: #fff; background: linear-gradient(170deg, #0a4634, #0e5e45 55%, #26714f); }
+.paper-head .ornament { left: 5mm; width: 9mm; opacity: .5; }
+.paper-head .ornament.end { left: auto; right: 5mm; }
+.paper-head img { width: 19mm; height: 19mm; border-radius: 4.4mm; box-shadow: 0 0 0 .3mm rgb(255 255 255 / .35); }
+.paper-title { flex: 1; }
+.paper h1 { margin-bottom: 1mm; font-size: 20pt; line-height: 1.15; }
+.paper-title p { font-size: 10.5pt; opacity: .92; }
+.paper-title p::first-letter { text-transform: uppercase; }
+.paper-title p + p { color: #f5d58c; opacity: 1; }
+.paper-place { display: flex; flex-direction: column; gap: .8mm; max-width: 52mm; text-align: right; }
+.paper-place strong { font-size: 14pt; line-height: 1.15; }
+.paper-place span { opacity: .85; }
+.paper table { flex: 1; width: auto; margin: 0 12mm; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.paper :is(th, td) { padding: 0 2mm; border-bottom: .2mm solid #d9ded9; text-align: center; vertical-align: middle; line-height: 1; white-space: nowrap; }
+.paper th { height: 8mm; border-bottom: .5mm solid #0e6146; color: #4a544e; font-size: 8.5pt; font-weight: 600; }
+.paper td { color: #4a544e; }
+.paper .main { color: #0b4a36; background: #eef5f0; font-weight: 700; }
+.paper td.main { font-size: 10.5pt; }
+.paper td:first-child { color: #0e6146; font-weight: 700; }
+.paper :is(th, td):nth-child(2) { color: #17201b; font-weight: 600; text-align: left; }
+.paper :is(th, td):nth-child(3) { text-align: left; }
+.paper td:nth-child(2)::first-letter, .paper td:nth-child(3)::first-letter { text-transform: uppercase; }
+.paper .friday td { background: #f6f3e8; }
+.paper .friday td.main { background: #e6eee2; }
+.paper .gold td, .paper .gold td.main { background: #f7e3b2; color: #5d420c; font-weight: 700; }
+.paper-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; flex: none; margin: 0 12mm; }
+.paper-boxes section { padding: 3mm 4mm; border: .3mm solid #c9a75a; border-radius: 3mm; }
+.paper-boxes h2 { margin-bottom: 1mm; color: #0e6146; font-size: 9.5pt; }
+.paper-boxes p { font: 9pt/1.35 Lora, serif; }
+.paper-ar { font: 12.5pt/1.75 "Amiri Quran", serif !important; text-align: center; }
+.paper footer { display: flex; align-items: center; justify-content: space-between; gap: 6mm; flex: none; margin: 0 12mm; padding: 2.5mm 0 6mm; border-top: .2mm solid #d9ded9; color: #4a544e; font-size: 8pt; }
+.paper footer strong { color: #0e6146; white-space: nowrap; }

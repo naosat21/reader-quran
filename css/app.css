@@ -736,7 +736,7 @@ kbd { display: inline-block; padding: 2px 7px; border-radius: 7px; border: 1px s
   .home .hero-times { max-width: 620px; margin-inline: auto; }
 }
 @media (max-width: 360px) {
-  .span, .schedule-table tr > :nth-child(3) { display: none; }
+  .span { display: none; }
 }
 @media (max-width: 480px) {
   .mushaf-open .toast { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); }
@@ -750,6 +750,23 @@ kbd { display: inline-block; padding: 2px 7px; border-radius: 7px; border: 1px s
   .fasting-table th:first-child { padding-left: 8px; }
   th, td { padding-inline: 4px; }
   thead th { font-size: .76rem; }
+}
+@media (max-width: 560px) {
+  .schedule-table tr > :nth-child(3) { display: none; }
+  .schedule-table table { font-size: .95rem; }
+  .schedule-table tr > :first-child { padding-left: 16px; text-align: left; }
+  .schedule-table tbody th { line-height: 1.2; }
+  .schedule-table tbody th strong { font-size: 1.05rem; }
+  .schedule-table tbody th span { display: block; font-size: .8rem; }
+  .schedule-table :is(td, tbody th) { padding-block: 9px; }
+  .fasting-table thead th { font-size: .72rem; }
+  .table-wrap tr > :last-child { padding-right: 14px; }
+  .fasting-table :is(td, tbody th) { padding-block: 13px; }
+}
+@media (max-width: 360px) {
+  .schedule-table { margin-inline: -8px; }
+  .schedule-table table { font-size: .9rem; }
+  .schedule-table tr > :first-child { padding-left: 12px; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .reader-head, .sheet { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }

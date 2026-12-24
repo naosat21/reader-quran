@@ -1,0 +1,57 @@
+const SHELL = 'quran-shell-v1';
+const DATA = 'quran-data-v1';
+const NETWORK_WAIT = 2500;
+const FILES = [
+  './', 'css/app.css', 'manifest.webmanifest', 'icons/sprite.svg', 'icons/icon-192.png', 'icons/favicon.png',
+  ...['boot', 'app', 'data', 'dom', 'i18n', 'ics', 'install', 'player', 'prayer', 'store', 'time'].map((n) => `js/${n}.js`),
+  ...['calendar', 'duas', 'hifz', 'home', 'khatm', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'settings', 'shared', 'tasbih'].map((n) => `js/views/${n}.js`),
+  ...['amiri-quran', 'golos-cyrillic', 'golos-cyrillic-ext', 'golos-latin', 'lora-cyrillic', 'lora-cyrillic-ext', 'lora-latin'].map((n) => `fonts/${n}.woff2`),
+  'data/surahs.json', 'data/calendar.json', 'data/quran/1.json',
+];
+const PERMANENT = /\/(data\/(quran\/|surahs|cities)|fonts\/)/;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const shell = await caches.open(SHELL);
+    const data = await caches.open(DATA);
+    await Promise.all(FILES.map((file) => (PERMANENT.test(`/${file}`) ? data : shell).add(new Request(file, { cache: 'reload' }))));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter((n) => n.startsWith('quran-') && n !== SHELL && n !== DATA).map((n) => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+async function cacheFirst(request) {
+  const cache = await caches.open(DATA);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
+
+async function networkFirst(event) {
+  const cache = await caches.open(SHELL);
+  const key = event.request.mode === 'navigate' ? './' : event.request;
+  const network = fetch(event.request).then(async (response) => {
+    if (response.ok) await cache.put(key, response.clone());
+    return response;
+  });
+  event.waitUntil(network.catch(() => {}));
+  const cached = await cache.match(key);
+  if (!cached) return network;
+  const wait = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_WAIT));
+  return Promise.race([network.catch(() => cached), wait]);
+}
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+  event.respondWith(PERMANENT.test(url.pathname) ? cacheFirst(event.request) : networkFirst(event));
+});

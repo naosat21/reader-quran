@@ -56,7 +56,7 @@ function applyAppearance() {
   root.lang = state.lang;
   root.dataset.theme = state.theme;
   root.dataset.size = state.size;
-  document.querySelector('meta[name="theme-color"]').content = state.theme === 'dark' ? '#0a101d' : '#f3f6fc';
+  document.querySelector('meta[name="theme-color"]').content = state.theme === 'dark' ? '#08130f' : '#f3f7f3';
 }
 
 const failure = () => ({

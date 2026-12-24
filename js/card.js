@@ -7,10 +7,10 @@ const HEIGHT = 1350;
 const MARGIN = 118;
 const BAND = 66;
 const SKIES = [
-  ['#1450b8', '#1f66cb', '#2873c4'],
-  ['#0a1233', '#152a5e', '#23457f'],
-  ['#1d2d69', '#6b4483', '#ad543f'],
-  ['#ffffff', '#f3f6fc', '#dfe9fa'],
+  ['#07523a', '#0c6a4a', '#2b7748'],
+  ['#051a16', '#0b352a', '#14503b'],
+  ['#0d3a35', '#5c4f3b', '#a8562c'],
+  ['#ffffff', '#f6f6ec', '#ebe7cf'],
 ];
 
 function wrap(ctx, text, width) {
@@ -63,8 +63,8 @@ function paint(ctx, ayah, plan, sky, border) {
   SKIES[sky].forEach((color, i) => gradient.addColorStop(i / 2, color));
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.drawImage(tint(border, light ? '#b58a34' : '#ffe2a0'), 0, 0);
-  ctx.fillStyle = light ? '#0e1a30' : '#ffffff';
+  ctx.drawImage(tint(border, light ? '#b07f22' : '#f5d58c'), 0, 0);
+  ctx.fillStyle = light ? '#10241b' : '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   let y = (HEIGHT - 110 - plan.height) / 2 + plan.arabicSize;

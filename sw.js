@@ -1,14 +1,14 @@
-const SHELL = 'quran-shell-v11';
+const SHELL = 'quran-shell-v12';
 const DATA = 'quran-data-v1';
 const NETWORK_WAIT = 2500;
 const FILES = [
   './', 'css/app.css', 'manifest.webmanifest', 'icons/sprite.svg', 'icons/ornament-v.svg', 'icons/icon-192.png', 'icons/favicon.png',
   ...['boot', 'app', 'card', 'chrome', 'data', 'dom', 'i18n', 'ics', 'install', 'palette', 'player', 'prayer', 'search', 'sections', 'sidebar', 'store', 'time'].map((n) => `js/${n}.js`),
-  ...['calendar', 'dashboard', 'duas', 'hifz', 'home', 'khatm', 'mushaf', 'onboarding', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'settings', 'shared', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
+  ...['calendar', 'dashboard', 'duas', 'fasting', 'hifz', 'home', 'khatm', 'mushaf', 'names', 'onboarding', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'settings', 'shared', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
   ...['amiri-quran', 'golos-cyrillic', 'golos-cyrillic-ext', 'golos-latin', 'lora-cyrillic', 'lora-cyrillic-ext', 'lora-latin'].map((n) => `fonts/${n}.woff2`),
-  'data/surahs.json', 'data/calendar.json', 'data/quran/1.json',
+  'data/surahs.json', 'data/calendar.json', 'data/names.json', 'data/quran/1.json',
 ];
-const PERMANENT = /\/(data\/(quran\/|surahs|cities)|fonts\/)/;
+const PERMANENT = /\/(data\/(quran\/|surahs|cities)|fonts\/|audio\/)/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -36,6 +36,20 @@ async function cacheFirst(request) {
   return response;
 }
 
+async function audioPart(request) {
+  const response = await cacheFirst(new Request(request.url));
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') || '');
+  if (!range || response.status !== 200) return response;
+  const bytes = await response.arrayBuffer();
+  const start = Number(range[1]);
+  const end = Math.min(range[2] ? Number(range[2]) : Infinity, bytes.byteLength - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${bytes.byteLength}` } });
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206,
+    headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1), 'Content-Range': `bytes ${start}-${end}/${bytes.byteLength}` },
+  });
+}
+
 async function networkFirst(event) {
   const cache = await caches.open(SHELL);
   const key = event.request.mode === 'navigate' ? './' : event.request;
@@ -53,5 +67,6 @@ async function networkFirst(event) {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
-  event.respondWith(PERMANENT.test(url.pathname) ? cacheFirst(event.request) : networkFirst(event));
+  if (url.pathname.includes('/audio/')) event.respondWith(audioPart(event.request));
+  else event.respondWith(PERMANENT.test(url.pathname) ? cacheFirst(event.request) : networkFirst(event));
 });

@@ -6,13 +6,14 @@ import { state } from '../store.js';
 import { addDays, currentRamadan, diffDays, minutesOf, ramadan } from '../time.js';
 import { choosePlace, placeButton } from './place.js';
 
-const QADR_EVE = 25;
+export const QADR_EVE = 25;
 const fastLength = (t) => minutesOf(t.maghrib) - minutesOf(t.fajr);
 
 export function fastingStep(r, date, minutes, times, tomorrow) {
   if (minutes < minutesOf(times.fajr)) return { label: tr('Ауыз бекітуге дейін', 'До конца сухура'), time: times.fajr, left: minutesOf(times.fajr) - minutes, sky: 'night' };
   if (minutes < minutesOf(times.maghrib)) return { label: tr('Ауызашарға дейін', 'До ифтара'), time: times.maghrib, left: minutesOf(times.maghrib) - minutes, sky: 'dusk' };
   if (addDays(date, 1) >= r.eid) return null;
+  if (date < r.start) return { label: tr('Алғашқы ауыз бекітуге дейін', 'До первого сухура'), time: tomorrow.fajr, left: 1440 - minutes + minutesOf(tomorrow.fajr), sky: 'night' };
   return { label: tr('Келесі ауыз бекітуге дейін', 'До следующего сухура'), time: tomorrow.fajr, left: 1440 - minutes + minutesOf(tomorrow.fajr), sky: 'night' };
 }
 

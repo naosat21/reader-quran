@@ -5,8 +5,19 @@ import { today } from '../prayer.js';
 import { save, state } from '../store.js';
 import { addDays, currentRamadan, diffDays } from '../time.js';
 
-const PAGES = 604;
-const pages = (n) => tr(`${n}\u00a0бет`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`);
+export const PAGES = 604;
+export const bookPages = (n) => tr(`${n}\u00a0бет`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`);
+
+const dayStart = (plan, now) => (plan.mark?.date === now ? plan.mark.page : plan.page);
+
+export function dailyGoal(plan, now) {
+  const from = dayStart(plan, now);
+  const left = Math.max(1, diffDays(now, plan.end) + 1);
+  const goal = Math.ceil((PAGES - from) / left);
+  return { left, goal, rest: Math.min(goal, Math.max(0, goal - (plan.page - from))) };
+}
+
+export const markPage = (plan, value, now) => ({ end: plan.end, page: Math.min(PAGES, Math.max(0, value)), mark: { date: now, page: dayStart(plan, now) } });
 
 function juzMap(done) {
   const starts = index.juzs.map((ref) => pageOf(...ref));
@@ -59,12 +70,11 @@ export default async function khatm({ refresh }) {
       refresh();
     }), juzMap(0));
   }
-  const left = Math.max(1, diffDays(now, plan.end) + 1);
-  const daily = Math.ceil((PAGES - plan.page) / left);
+  const { left, rest } = dailyGoal(plan, now);
   const next = index.pages[Math.min(PAGES - 1, plan.page)];
   const finished = plan.page >= PAGES;
   const move = (value) => {
-    save({ khatm: { ...plan, page: Math.min(PAGES, Math.max(0, value)) } });
+    save({ khatm: markPage(plan, value, now) });
     refresh();
   };
   const input = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, class: 'field number', value: String(plan.page), 'aria-label': tr('Оқылған бет', 'Прочитано страниц') });
@@ -74,9 +84,9 @@ export default async function khatm({ refresh }) {
   const { node: dial, fill } = ringDial('div', {}, h('span', { class: 'bead-number' }, `${Math.floor((plan.page / PAGES) * 100)}%`), h('span', { class: 'bead-goal' }, `${plan.page} / ${PAGES}`));
   fill(plan.page / PAGES);
   const panel = h('section', { class: 'hero panel', 'data-sky': 'day' },
-    h('div', { class: 'panel-title' }, h('h2', {}, finished ? tr('Хатым аяқталды. Алла қабыл етсін!', 'Хатм завершён. Пусть Аллах примет!') : tr(`Бүгін ${pages(daily)} оқыңыз`, `Сегодня: ${pages(daily)}`))), dial,
+    h('div', { class: 'panel-title' }, h('h2', {}, finished ? tr('Хатым аяқталды. Алла қабыл етсін!', 'Хатм завершён. Пусть Аллах примет!') : rest ? tr(`Бүгін ${bookPages(rest)} оқыңыз`, `Сегодня: ${bookPages(rest)}`) : tr('Бүгінгі үлес оқылды', 'На сегодня всё прочитано'))), dial,
     !finished && h('div', { class: 'panel-buttons' },
-      h('button', { type: 'button', class: 'btn clear', click: () => move(plan.page + daily) }, icon('check'), tr(`${pages(daily)} оқылды`, `Прочитано ${daily} стр.`)),
+      rest > 0 && h('button', { type: 'button', class: 'btn clear', click: () => move(plan.page + rest) }, icon('check'), tr(`${bookPages(rest)} оқылды`, `Прочитано ${rest} стр.`)),
       link(readHref(...next), { class: 'btn light' }, icon('book'), tr(`${plan.page + 1}-беттен оқу`, `Читать со стр. ${plan.page + 1}`))));
   return page(panel,
     h('section', { class: 'card stack' }, h('h2', {}, tr('Жоспар', 'План')),

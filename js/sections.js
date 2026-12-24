@@ -7,6 +7,7 @@ export const SECTIONS = [
   ['qibla', 'compass', 'Құбыла', 'Кибла'],
   ['calendar', 'calendar', 'Күнтізбе', 'Календарь'],
   ['tasbih', 'beads', 'Тәсбих', 'Тасбих'],
+  ['names', 'star', 'Алланың 99 есімі', '99 имён Аллаха'],
   ['duas', 'hands', 'Дұғалар', 'Дуа'],
   ['saved', 'bookmark', 'Бетбелгілер', 'Закладки'],
   ['hifz', 'layers', 'Жаттау', 'Заучивание'],

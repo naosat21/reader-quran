@@ -2,9 +2,11 @@ import { h, icon, link, ornament } from '../dom.js';
 import { desktop } from '../chrome.js';
 import { getAyah, readHref, refTitle, surahName } from '../data.js';
 import { ayahs, days, duration, formatDate, formatHijri, prayerName, tr, untilPrayer, weekday } from '../i18n.js';
-import { dayTimes, nextPrayer, TIMES, today } from '../prayer.js';
+import { dayTimes, nextPrayer, nowAt, TIMES, today } from '../prayer.js';
 import { state } from '../store.js';
-import { addDays, currentRamadan, diffDays, toHijri, upcomingEvents } from '../time.js';
+import { addDays, currentRamadan, diffDays, minutesOf, toHijri, upcomingEvents } from '../time.js';
+import { fastingDua, isFasting, khatmCard, monthCard } from './fasting.js';
+import { dailyGoal } from './khatm.js';
 import { choosePlace } from './place.js';
 import { fastingStep } from './ramadan.js';
 import { ayahActions } from './shared.js';
@@ -13,8 +15,11 @@ import { clock, skyAt, sunArc } from './sun.js';
 const DAILY = ['2:153', '2:186', '2:255', '3:139', '13:28', '14:7', '16:90', '16:97', '16:128', '33:41', '39:53', '40:60', '42:30', '49:10', '49:12', '49:13', '50:16', '55:60', '93:5', '94:5', '94:6', '29:45', '20:114', '23:118', '3:8', '2:201', '17:24'];
 const TILES = [
   ['duas', 'hands', 'Дұғалар', 'Дуа'],
+  ['names', 'star', 'Есімдер', 'Имена'],
   ['qibla', 'compass', 'Құбыла', 'Кибла'],
   ['calendar', 'calendar', 'Күнтізбе', 'Календарь'],
+  ['ramadan', 'moon', 'Ораза', 'Ораза'],
+  ['page/1', 'page', 'Мұсхаф', 'Мусхаф'],
   ['hifz', 'layers', 'Жаттау', 'Заучивание'],
   ['khatm', 'target', 'Хатым', 'Хатм'],
   ['saved', 'bookmark', 'Бетбелгілер', 'Закладки'],
@@ -29,14 +34,14 @@ const placeChip = (refresh) => h('button', { type: 'button', class: 'hero-place'
 async function heroFocus(next) {
   const { date, minutes } = next.now;
   const r = currentRamadan(date);
-  if (date >= r.start) {
+  if (date >= r.start || (isFasting(r, date) && minutes >= minutesOf(next.times.maghrib))) {
     const step = fastingStep(r, date, minutes, next.times, await dayTimes(state.place, addDays(date, 1)));
     if (step) return { ...step, left: step.left * 60 - (next.now.seconds % 60), href: '#/ramadan' };
   }
   return { label: untilPrayer(next.key), time: next.time, left: next.left, sky: skyAt(next.times, minutes), href: '#/prayer' };
 }
 
-function hero(refresh, date) {
+function hero(refresh, date, fasting) {
   const heading = h('div', { class: 'hero-date', 'aria-hidden': 'true' }, h('strong', {}, `${weekday(date)}, ${formatDate(date)}`), h('span', {}, formatHijri(toHijri(date))));
   const box = h('section', { class: 'hero', 'data-sky': 'night' });
   if (!state.place) {
@@ -49,6 +54,7 @@ function hero(refresh, date) {
   let timer;
   let alive = true;
   let minute = 0;
+  let shown = '';
   const sides = [ornament(), ornament('end')];
   const counter = h('span', { class: 'hero-count', 'aria-hidden': 'true' });
   const run = (end) => {
@@ -70,6 +76,11 @@ function hero(refresh, date) {
       const next = await nextPrayer(state.place);
       const focus = await heroFocus(next);
       if (!alive) return;
+      if (next.now.date !== date || (fasting && shown && shown !== focus.label)) {
+        refresh();
+        return;
+      }
+      shown = focus.label;
       box.dataset.sky = focus.sky;
       box.replaceChildren(
         ...sides, heading, placeChip(refresh),
@@ -108,21 +119,18 @@ const row = (href, name, small, strong) =>
   link(href, { class: 'card continue' }, icon(name),
     h('span', { class: 'grow' }, h('span', { class: 'muted' }, small), h('strong', {}, strong)), icon('chevron'));
 
-function suggestions(date) {
+function suggestions(date, fasting) {
   const last = state.last || { s: 1, a: 1 };
   const list = [row(readHref(last.s, last.a), 'book', state.last ? tr('Оқуды жалғастыру', 'Продолжить чтение') : tr('Оқуды бастау', 'Начать чтение'), `${surahName(last.s)}, ${tr(`${last.a}-аят`, `аят ${last.a}`)}`)];
   if (new Date(date).getUTCDay() === 5) list.push(row(readHref(18), 'page', tr('Бүгін жұма', 'Сегодня пятница'), tr('Әл-Кәһф сүресін оқу', 'Прочитать суру Аль-Кахф')));
   const due = Object.values(state.hifz).filter((x) => x.due <= date).length;
   if (due) list.push(row('#/hifz', 'layers', tr('Жаттау', 'Заучивание'), tr(`Бүгін ${ayahs(due)} қайталанады`, `Сегодня повторить ${ayahs(due)}`)));
+  if (fasting) return list;
   if (state.khatm && state.khatm.page < 604) {
-    const left = Math.max(1, diffDays(date, state.khatm.end) + 1);
-    const pages = Math.ceil((604 - state.khatm.page) / left);
-    list.push(row('#/khatm', 'target', tr('Хатым жоспары', 'План хатма'), tr(`Күніне ${pages} бет, ${days(left)} қалды`, `По ${pages} стр. в день, осталось ${days(left)}`)));
+    const { goal, left } = dailyGoal(state.khatm, date);
+    list.push(row('#/khatm', 'target', tr('Хатым жоспары', 'План хатма'), tr(`Күніне ${goal} бет, ${days(left)} қалды`, `По ${goal} стр. в день, осталось ${days(left)}`)));
   }
-  const r = currentRamadan(date);
-  list.push(row('#/ramadan', 'moon', tr('Ораза кестесі', 'График оразы'), date >= r.start
-    ? tr(`Рамазанның ${diffDays(r.start, date) + 1}-күні`, `${diffDays(r.start, date) + 1}-й день Рамадана`)
-    : tr(`Рамазанға ${days(diffDays(date, r.start))} қалды`, `До Рамадана ${days(diffDays(date, r.start))}`)));
+  list.push(row('#/ramadan', 'moon', tr('Ораза кестесі', 'График оразы'), tr(`Рамазанға ${days(diffDays(date, currentRamadan(date).start))} қалды`, `До Рамадана ${days(diffDays(date, currentRamadan(date).start))}`)));
   return list;
 }
 
@@ -135,15 +143,21 @@ const events = (date) => h('section', { class: 'card' },
 export default async function home({ refresh }) {
   const date = today();
   const ref = DAILY[Math.abs(diffDays('2026-01-01', date)) % DAILY.length];
-  const top = hero(refresh, date);
+  const r = currentRamadan(date);
+  const fasting = isFasting(r, date);
+  const top = hero(refresh, date, fasting);
   const wide = desktop.matches && await import('./dashboard.js');
   const settle = (task) => Promise.race([task, new Promise((resolve) => setTimeout(resolve, 600))]);
-  const [ayah, dua, week] = await Promise.all([getAyah(ref).catch(() => getAyah('1:1')), wide && wide.duaCard(date).catch(() => null), wide && settle(wide.weekCard(date)), settle(top.ready)]);
+  const [ayah, dua, week, , times] = await Promise.all([getAyah(ref).catch(() => getAyah('1:1')), wide && !fasting && wide.duaCard(date).catch(() => null), wide && settle(wide.weekCard(date)), settle(top.ready), fasting && state.place && settle(dayTimes(state.place, date).catch(() => null))]);
+  const { minutes } = nowAt(state.place);
+  const month = fasting && monthCard(r, date, minutes, times);
+  const special = fasting && fastingDua(r, date, minutes, times);
+  const khatm = fasting && khatmCard(r, date, refresh);
   const node = h('div', { class: 'home' },
     h('header', { class: 'page-head' }, h('h1', {}, `${weekday(date)}, ${formatDate(date)}`), h('p', { class: 'muted' }, formatHijri(toHijri(date)))),
-    h('div', { class: 'home-main stack' }, top.box, tiles(), week, wide && wide.surahsCard()),
-    h('div', { class: 'home-side stack' }, suggestions(date), wide && wide.toolCards(), wide && events(date)),
-    h('div', { class: 'home-more stack' },
+    h('div', { class: 'home-main stack' }, top.box, month, !wide && [special, khatm], tiles(), week, wide && wide.surahsCard()),
+    h('div', { class: 'home-side stack' }, wide && khatm, suggestions(date, fasting), wide && wide.toolCards(), wide && events(date)),
+    h('div', { class: 'home-more stack' }, wide && special,
       h('section', { class: 'card daily' },
         h('h2', {}, tr('Бүгінгі аят', 'Аят дня')),
         h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, ayah.ar),

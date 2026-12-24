@@ -65,7 +65,7 @@ function clean(raw) {
     last: isRef(`${last.s}:${last.a}`) ? { s: +last.s, a: +last.a } : null,
     bookmarks: Array.isArray(s.bookmarks) ? [...new Set(s.bookmarks.filter(isRef))].slice(0, 2000) : [],
     hifz: cleanRecord(s.hifz, 6236, (k, x) => isRef(k) && isObject(x) && isDate(x.due) && { level: int(x.level, 0, 6, 0), due: x.due }),
-    khatm: khatm && isDate(khatm.end) ? { end: khatm.end, page: int(khatm.page, 0, 604, 0) } : null,
+    khatm: khatm && isDate(khatm.end) ? { end: khatm.end, page: int(khatm.page, 0, 604, 0), mark: isObject(khatm.mark) && isDate(khatm.mark.date) ? { date: khatm.mark.date, page: int(khatm.mark.page, 0, 604, 0) } : null } : null,
     tasbih: { phrase: int(tasbih.phrase, 0, 4, 0), count: int(tasbih.count, 0, 1e6, 0), target: oneOf(tasbih.target, [0, 33, 99, 100], 33), total: int(tasbih.total, 0, 1e9, 0), series: tasbih.series === true },
   };
 }

@@ -26,6 +26,7 @@ export async function loadIndex() {
 
 export const loadSurah = (n) => once(`data/quran/${n}.json`);
 export const loadCities = () => once('data/cities.json');
+export const loadNames = () => once('data/names.json');
 export const loadCalendar = () => once('data/calendar.json');
 
 export async function loadAllSurahs(progress = () => {}) {

@@ -9,7 +9,7 @@ import { state } from './store.js';
 import { loadHijri } from './time.js';
 import home from './views/home.js';
 
-const names = ['calendar', 'duas', 'hifz', 'khatm', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'settings', 'tasbih'];
+const names = ['calendar', 'duas', 'hifz', 'khatm', 'names', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'settings', 'tasbih'];
 const lazy = (name) => () => import(`./views/${name}.js`).then((module) => module.default);
 const VIEWS = {
   '': async () => home,
@@ -21,7 +21,7 @@ const TABS = [
   ['', 'home', 'Басты', 'Главная', ['']],
   ['quran', 'book', 'Құран', 'Коран', ['quran', 'page', 'saved', 'khatm', 'hifz']],
   ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar']],
-  ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'duas']],
+  ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'duas', 'names']],
   ['settings', 'grid', 'Мәзір', 'Ещё', ['settings']],
 ];
 const main = document.getElementById('main');

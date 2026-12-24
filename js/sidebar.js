@@ -12,7 +12,7 @@ import { skyAt } from './views/sun.js';
 const GROUPS = [
   [null, ['']],
   [['Оқу', 'Чтение'], ['quran', 'page/1', 'saved', 'hifz', 'khatm']],
-  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'tasbih', 'duas']],
+  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'tasbih', 'duas', 'names']],
 ];
 const byPath = new Map(SECTIONS.map((s) => [s[0], s]));
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);

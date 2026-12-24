@@ -1,5 +1,5 @@
 import { autoHide, desktop, keepAwake } from '../chrome.js';
-import { h, icon, iconButton, link, openSheet, ornament, segmented, toggle } from '../dom.js';
+import { h, icon, iconButton, link, openSheet, segmented, toggle } from '../dom.js';
 import { getAyah, index, loadSurah, pageOf, refExists, surahName } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
 import { current, onChange, play, playPause } from '../player.js';
@@ -113,8 +113,7 @@ export default async function reader({ params, refresh }) {
     h('div', { class: 'surah-banner' },
       h('p', { lang: 'ar', dir: 'rtl' }, `سورة ${surah.ar}`),
       h('h1', {}, surah[state.lang]),
-      h('p', { class: 'muted' }, `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`),
-      ornament()),
+      h('p', { class: 'muted' }, `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`)),
     s !== 1 && s !== 9 && h('div', { class: 'basmala' },
       h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, basmala.ar),
       state.translation && h('p', { class: 'translation' }, basmala.text)),

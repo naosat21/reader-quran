@@ -1,5 +1,5 @@
 import { ask, h, icon, iconButton, link } from '../dom.js';
-import { index, pageOf, readHref, refTitle } from '../data.js';
+import { index, pageOf, readHref } from '../data.js';
 import { days, formatDate, plural, tr } from '../i18n.js';
 import { today } from '../prayer.js';
 import { save, state } from '../store.js';
@@ -60,7 +60,7 @@ export default async function khatm({ refresh }) {
           ? h('p', {}, tr('Хатым аяқталды. Алла қабыл етсін!', 'Хатм завершён. Пусть Аллах примет!'))
           : [h('p', {}, tr(`${plan.page} бет оқылды. ${days(left)} қалды, күніне ${pages(daily)}.`, `Прочитано: ${pages(plan.page)}. Осталось ${days(left)}, по ${daily} стр. в день.`)),
             h('div', { class: 'buttons' },
-              link(readHref(...next), { class: 'btn' }, icon('book'), tr(`${plan.page + 1}-беттен оқу: ${refTitle(...next)}`, `Читать со стр. ${plan.page + 1}: ${refTitle(...next)}`)),
+              link(readHref(...next), { class: 'btn' }, icon('book'), tr(`${plan.page + 1}-беттен оқу`, `Читать со стр. ${plan.page + 1}`)),
               h('button', { type: 'button', class: 'btn quiet', click: () => move(plan.page + daily) }, icon('check'), tr(`Бүгінгі ${pages(daily)} оқылды`, `Прочитано сегодня: ${daily} стр.`)))]),
       h('div', { class: 'card inline' }, h('span', { class: 'grow' }, tr('Оқылған бетті түзету', 'Исправить страницу')),
         h('span', { class: 'stepper' }, iconButton('minus', tr('Азайту', 'Меньше'), () => bump(-1)), input, iconButton('plus', tr('Көбейту', 'Больше'), () => bump(1))),

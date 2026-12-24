@@ -42,7 +42,7 @@ export const toggle = (label, checked, change) =>
 export const empty = (iconName, title, text, action) =>
   h('div', { class: 'empty' }, icon(iconName), h('h2', {}, title), h('p', {}, text), action);
 
-export const ornament = (kind = 'line') => h('span', { class: `ornament ${kind}`, 'aria-hidden': 'true' });
+export const ornament = (side = 'start') => h('span', { class: `ornament ${side}`, 'aria-hidden': 'true' });
 
 export function dropdown(label, options, value, change) {
   const text = h('span', {}, options.find(([v]) => v === value)?.[1]);

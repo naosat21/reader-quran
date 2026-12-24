@@ -44,7 +44,7 @@ const parts = (date) => {
 export const formatDate = (date, withYear = false) => {
   const p = parts(date);
   const year = withYear ? tr(` ${p.y} ж.`, ` ${p.y}`) : '';
-  return `${p.d} ${MONTHS[state.lang][p.m]}${year}`;
+  return `${p.d} ${MONTHS[state.lang][p.m]}${year}`.replaceAll(' ', '\u00a0');
 };
 export const weekday = (date) => DAYS[state.lang][parts(date).w];
 export const weekdayShort = (date) => DAYS_SHORT[state.lang][parts(date).w];
@@ -68,5 +68,5 @@ export function duration(minutes) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   const h = hours ? tr(`${hours} сағ`, `${hours} ч`) : '';
-  return [h, (rest > 0 || !hours) && `${rest} мин`].filter(Boolean).join(' ');
+  return [h, (rest > 0 || !hours) && `${rest} мин`].filter(Boolean).join(' ').replaceAll(' ', '\u00a0');
 }

@@ -1,4 +1,4 @@
-import { h, icon, ornament, segmented } from '../dom.js';
+import { h, icon, segmented } from '../dom.js';
 import { getAyah } from '../data.js';
 import { tr } from '../i18n.js';
 import { save, state } from '../store.js';
@@ -24,7 +24,6 @@ export async function onboard(changed) {
     () => [
       h('img', { src: 'icons/icon-192.png', width: 96, height: 96, alt: '' }),
       h('h1', {}, tr('Құран Кәрім', 'Священный Коран')),
-      ornament(),
       h('p', { class: 'muted' }, tr('Тілді таңдаңыз. Кейін «Тағы» бөлімінен өзгертуге болады.', 'Выберите язык. Его можно сменить в разделе «Ещё».')),
       segmented('Тіл / Язык', [['kk', 'Қазақша'], ['ru', 'Русский']], state.lang, (lang) => set({ lang })),
       segmented(tr('Тақырып', 'Тема'), [['light', tr('Ашық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => set({ theme })),

@@ -1,5 +1,5 @@
 import { desktop, keepAwake, showChrome } from '../chrome.js';
-import { h, icon, iconButton, openSheet, ornament, toast } from '../dom.js';
+import { h, icon, iconButton, openSheet, toast } from '../dom.js';
 import { getAyah, index, loadSurah, pageOf, surahName } from '../data.js';
 import { tr } from '../i18n.js';
 import { current, onChange, play, playPause } from '../player.js';
@@ -24,7 +24,7 @@ function rangesOf(page) {
 }
 
 const heading = (s, basmala) => h('div', { class: 'leaf-surah' },
-  h('div', { class: 'leaf-title' }, ornament(), h('strong', {}, `سورة ${index.surahs[s - 1].ar}`), ornament()),
+  h('div', { class: 'leaf-title' }, h('strong', {}, `سورة ${index.surahs[s - 1].ar}`)),
   s !== 1 && s !== 9 && h('span', {}, basmala));
 
 async function buildPage(page) {

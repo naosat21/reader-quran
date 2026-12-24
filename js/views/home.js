@@ -49,7 +49,7 @@ function hero(refresh, date) {
   let timer;
   let alive = true;
   let minute = 0;
-  const sides = [ornament('side'), ornament('side end')];
+  const sides = [ornament(), ornament('end')];
   const counter = h('span', { class: 'hero-count', 'aria-hidden': 'true' });
   const run = (end) => {
     minute = Math.floor(Date.now() / 60000);

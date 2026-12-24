@@ -47,7 +47,7 @@ function fit(leaf) {
   if (!box) return;
   const inner = box.firstElementChild;
   let low = 15;
-  let high = 40;
+  let high = 46;
   while (high - low > 0.4) {
     const size = (low + high) / 2;
     box.style.fontSize = `${size}px`;

@@ -1,4 +1,5 @@
 import { empty, h, icon, link } from './dom.js';
+import { desktop } from './chrome.js';
 import { loadIndex } from './data.js';
 import { tr } from './i18n.js';
 import './install.js';
@@ -152,6 +153,7 @@ async function boot() {
   initPlayer(document.getElementById('player'));
   trackScroll();
   initShortcuts();
+  desktop.addEventListener('change', () => render(true));
   addEventListener('hashchange', () => {
     document.querySelectorAll('dialog.sheet[open]').forEach((d) => d.close());
     render();

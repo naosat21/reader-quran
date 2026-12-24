@@ -37,6 +37,15 @@ function summary(r, now, dates, times) {
     h('p', { class: 'hero-left' }, tr(`Ораза ұзақтығы: ${duration(fastLength(times[0]))} – ${duration(fastLength(times.at(-1)))}`, `Длина поста: от ${duration(fastLength(times[0]))} до ${duration(fastLength(times.at(-1)))}`)), facts);
 }
 
+function yearsCard(year, now, redraw) {
+  const first = currentRamadan(now).year;
+  return h('section', { class: 'card stack no-print' }, h('h2', {}, tr('Келесі жылдар', 'Следующие годы')),
+    h('div', { class: 'years' }, Array.from({ length: 6 }, (_, i) => ramadan(first + i)).map((r) =>
+      h('button', { type: 'button', 'aria-pressed': String(r.year === year), click: () => redraw(r.year) },
+        h('strong', {}, r.start.slice(0, 4)), h('span', { class: 'grow' }, `${formatDate(r.start)} – ${formatDate(addDays(r.eid, -1))}`),
+        h('span', { class: 'muted' }, r.official ? tr('ҚМДБ', 'ДУМК') : tr('болжам', 'предварительно'))))));
+}
+
 async function schedule(year, now, redraw) {
   const r = ramadan(year);
   const dates = Array.from({ length: r.length }, (_, i) => addDays(r.start, i));
@@ -48,7 +57,7 @@ async function schedule(year, now, redraw) {
     { date, time: times[i].fajr, title: tr('Ауыз бекіту уақыты', 'Окончание сухура'), alarm: 30 },
     { date, time: times[i].maghrib, title: tr('Ауызашар', 'Ифтар'), alarm: 10 },
   ]));
-  return h('div', { class: 'stack' },
+  return h('div', { class: 'stack ramadan-page' },
     h('div', { class: 'day-nav' },
       iconButton('back', tr('Алдыңғы жыл', 'Предыдущий год'), () => redraw(year - 1)),
       h('div', { class: 'center' }, h('strong', {}, tr(`Рамазан ${r.start.slice(0, 4)}`, `Рамадан ${r.start.slice(0, 4)}`)),
@@ -74,7 +83,8 @@ async function schedule(year, now, redraw) {
           h('td', { class: 'strong' }, t.fajr),
           h('td', { class: 'span' }, h('span', { class: 'fast-bar', 'aria-hidden': 'true' }, h('span', { style: { 'margin-inline-start': `${percent(t.fajr)}%`, width: `${percent(t.maghrib) - percent(t.fajr)}%` } })), h('small', {}, duration(fastLength(t)))),
           h('td', { class: 'strong' }, t.maghrib));
-      })))));
+      })))),
+    yearsCard(year, now, redraw));
 }
 
 export default async function view({ refresh }) {

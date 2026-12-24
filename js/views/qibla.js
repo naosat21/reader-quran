@@ -4,7 +4,7 @@ import { distance } from '../prayer.js';
 import { state } from '../store.js';
 import { choosePlace, placeButton } from './place.js';
 
-const KAABA = { lat: 21.4225, lng: 39.8262 };
+export const KAABA = { lat: 21.4225, lng: 39.8262 };
 const RAD = Math.PI / 180;
 
 export function bearing(from) {

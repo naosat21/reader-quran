@@ -1,10 +1,10 @@
-const SHELL = 'quran-shell-v3';
+const SHELL = 'quran-shell-v4';
 const DATA = 'quran-data-v1';
 const NETWORK_WAIT = 2500;
 const FILES = [
   './', 'css/app.css', 'manifest.webmanifest', 'icons/sprite.svg', 'icons/ornament-v.svg', 'icons/ornament-line.svg', 'icons/icon-192.png', 'icons/favicon.png',
   ...['boot', 'app', 'card', 'chrome', 'data', 'dom', 'i18n', 'ics', 'install', 'palette', 'player', 'prayer', 'search', 'sections', 'sidebar', 'store', 'time'].map((n) => `js/${n}.js`),
-  ...['calendar', 'duas', 'hifz', 'home', 'khatm', 'mushaf', 'onboarding', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'settings', 'shared', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
+  ...['calendar', 'dashboard', 'duas', 'hifz', 'home', 'khatm', 'mushaf', 'onboarding', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'settings', 'shared', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
   ...['amiri-quran', 'golos-cyrillic', 'golos-cyrillic-ext', 'golos-latin', 'lora-cyrillic', 'lora-cyrillic-ext', 'lora-latin'].map((n) => `fonts/${n}.woff2`),
   'data/surahs.json', 'data/calendar.json', 'data/quran/1.json',
 ];

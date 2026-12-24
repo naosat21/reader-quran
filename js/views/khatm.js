@@ -1,5 +1,5 @@
 import { ask, h, icon, iconButton, link } from '../dom.js';
-import { index, readHref, refTitle } from '../data.js';
+import { index, pageOf, readHref, refTitle } from '../data.js';
 import { days, formatDate, plural, tr } from '../i18n.js';
 import { today } from '../prayer.js';
 import { save, state } from '../store.js';
@@ -7,6 +7,18 @@ import { addDays, currentRamadan, diffDays } from '../time.js';
 
 const PAGES = 604;
 const pages = (n) => tr(`${n} бет`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`);
+
+function juzMap(done) {
+  const starts = index.juzs.map((ref) => pageOf(...ref));
+  return h('section', { class: 'card stack' }, h('h2', {}, tr('30 пара', '30 джузов')),
+    h('div', { class: 'juz-map' }, index.juzs.map((ref, i) => {
+      const end = starts[i + 1] || PAGES + 1;
+      const share = Math.min(1, Math.max(0, (done + 1 - starts[i]) / (end - starts[i])));
+      return link(readHref(...ref), { class: `juz-tile${share === 1 ? ' done' : ''}`, 'aria-label': `${tr(`${i + 1}-пара`, `Джуз ${i + 1}`)}, ${Math.round(share * 100)}%` },
+        h('strong', {}, i + 1), h('span', { class: 'muted' }, tr(`${starts[i]}-бет`, `стр. ${starts[i]}`)),
+        h('span', { class: 'level' }, h('span', { style: { width: `${share * 100}%` } })));
+    })));
+}
 
 export default async function khatm({ refresh }) {
   const title = tr('Хатым жоспары', 'План хатма');
@@ -24,7 +36,7 @@ export default async function khatm({ refresh }) {
     if (eve > now) options.unshift([eve, tr('Рамазанға дейін', 'До Рамадана'), diffDays(now, eve) + 1]);
     return { title, node: h('div', { class: 'stack' }, head, h('div', { class: 'list' }, options.map(([end, label, n]) =>
       h('button', { type: 'button', class: 'row', click: () => begin(end) },
-        h('span', { class: 'row-text' }, h('strong', {}, label), h('span', { class: 'muted' }, tr(`Күніне ${pages(Math.ceil(PAGES / n))}, ${formatDate(end, true)} дейін`, `По ${Math.ceil(PAGES / n)} стр. в день, до ${formatDate(end, true)}`))), icon('chevron'))))) };
+        h('span', { class: 'row-text' }, h('strong', {}, label), h('span', { class: 'muted' }, tr(`Күніне ${pages(Math.ceil(PAGES / n))}, ${formatDate(end, true)} дейін`, `По ${Math.ceil(PAGES / n)} стр. в день, до ${formatDate(end, true)}`))), icon('chevron')))), juzMap(0)) };
   }
   const left = Math.max(1, diffDays(now, plan.end) + 1);
   const daily = Math.ceil((PAGES - plan.page) / left);
@@ -58,6 +70,6 @@ export default async function khatm({ refresh }) {
           save({ khatm: null });
           refresh();
         });
-      } }, tr('Жаңа жоспар құру', 'Создать новый план'))),
+      } }, tr('Жаңа жоспар құру', 'Создать новый план')), juzMap(plan.page)),
   };
 }

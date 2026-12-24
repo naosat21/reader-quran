@@ -1,4 +1,5 @@
 import { h, icon, link, ornament } from '../dom.js';
+import { desktop } from '../chrome.js';
 import { getAyah, readHref, refTitle, surahName } from '../data.js';
 import { ayahs, days, duration, formatDate, formatHijri, prayerName, tr, untilPrayer, weekday } from '../i18n.js';
 import { dayTimes, nextPrayer, TIMES, today } from '../prayer.js';
@@ -126,7 +127,7 @@ function suggestions(date) {
   return list;
 }
 
-const events = (date) => h('section', { class: 'card wide-only' },
+const events = (date) => h('section', { class: 'card' },
   h('h2', {}, tr('Жақын күндер', 'Ближайшие даты')),
   h('div', { class: 'mini-list' }, upcomingEvents(date, 5).map((e) => h('div', {},
     h('span', { class: 'grow' }, h('strong', {}, tr(...e.name)), h('span', { class: 'muted' }, formatDate(e.night ? addDays(e.date, -1) : e.date))),
@@ -136,15 +137,19 @@ export default async function home({ refresh }) {
   const date = today();
   const ref = DAILY[Math.abs(diffDays('2026-01-01', date)) % DAILY.length];
   const top = hero(refresh, date);
-  const [ayah] = await Promise.all([getAyah(ref), Promise.race([top.ready, new Promise((resolve) => setTimeout(resolve, 600))])]);
+  const wide = desktop.matches && await import('./dashboard.js');
+  const settle = (task) => Promise.race([task, new Promise((resolve) => setTimeout(resolve, 600))]);
+  const [ayah, dua, week] = await Promise.all([getAyah(ref).catch(() => getAyah('1:1')), wide && wide.duaCard(date).catch(() => null), wide && settle(wide.weekCard(date)), settle(top.ready)]);
   const node = h('div', { class: 'home' },
     h('header', { class: 'page-head' }, h('h1', {}, `${weekday(date)}, ${formatDate(date)}`), h('p', { class: 'muted' }, formatHijri(toHijri(date)))),
-    top.box, tiles(),
-    h('div', { class: 'home-side stack' }, suggestions(date), events(date)),
-    h('section', { class: 'card daily' },
-      h('h2', {}, tr('Күн аяты', 'Аят дня')),
-      h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, ayah.ar),
-      h('p', { class: 'translation' }, ayah.text),
-      h('footer', { class: 'actions' }, link(`#/quran/${ayah.s}/${ayah.a}`, { class: 'ref' }, refTitle(ayah.s, ayah.a)), ayahActions(ayah))));
+    h('div', { class: 'home-main stack' }, top.box, tiles(), week, wide && wide.surahsCard()),
+    h('div', { class: 'home-side stack' }, suggestions(date), wide && wide.toolCards(), wide && events(date)),
+    h('div', { class: 'home-more stack' },
+      h('section', { class: 'card daily' },
+        h('h2', {}, tr('Күн аяты', 'Аят дня')),
+        h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, ayah.ar),
+        h('p', { class: 'translation' }, ayah.text),
+        h('footer', { class: 'actions' }, link(`#/quran/${ayah.s}/${ayah.a}`, { class: 'ref' }, refTitle(ayah.s, ayah.a)), ayahActions(ayah))),
+      dua));
   return { node, title: tr('Басты бет', 'Главная'), destroy: top.stop };
 }

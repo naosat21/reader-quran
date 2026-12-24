@@ -89,9 +89,12 @@ export default async function prayer({ refresh }) {
   let now = today();
   let date = now;
   let ticket = 0;
-  const day = h('div', { class: 'pane-day' });
+  const day = h('div', {});
   const month = h('div', { class: 'pane-month' });
-  const panes = h('div', { class: 'schedule', 'data-mode': 'day' }, day, month);
+  const links = h('div', { class: 'pair no-print' },
+    link('#/ramadan', { class: 'card continue' }, icon('moon'), h('strong', { class: 'grow' }, tr('Ораза кестесі', 'График оразы')), icon('chevron')),
+    link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron')));
+  const panes = h('div', { class: 'schedule', 'data-mode': 'day' }, h('div', { class: 'pane-day stack' }, day, links), month);
   const tabs = h('div', { class: 'schedule-tabs' });
   const drawTabs = () => tabs.replaceChildren(segmented(tr('Көрініс', 'Вид'), [['day', tr('Күн', 'День')], ['month', tr('Ай', 'Месяц')]], panes.dataset.mode, (mode) => {
     panes.dataset.mode = mode;
@@ -125,9 +128,6 @@ export default async function prayer({ refresh }) {
   return {
     title,
     node: h('div', { class: 'stack' }, head, tabs, panes,
-      h('div', { class: 'pair no-print' },
-        link('#/ramadan', { class: 'card continue' }, icon('moon'), h('strong', { class: 'grow' }, tr('Ораза кестесі', 'График оразы')), icon('chevron')),
-        link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron'))),
       h('p', { class: 'muted' }, state.place.kind === 'kz'
         ? tr('Дереккөз: Қазақстан мұсылмандары діни басқармасы (muftyat.kz).', 'Источник: Духовное управление мусульман Казахстана (muftyat.kz).')
         : tr('Дереккөз: AlAdhan, аймаққа сай есептеу әдісі. Жергілікті мешіттің уақытымен салыстырыңыз.', 'Источник: AlAdhan, метод расчёта выбран по региону. Сверяйте с местной мечетью.'))),

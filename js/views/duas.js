@@ -13,6 +13,8 @@ const GROUPS = [
   ['Шүкір мен береке', 'Благодарность и благодать', ['27:19', '23:29']],
 ];
 
+export const DUAS = GROUPS.flatMap((group) => group[2]);
+
 export default async function duas({ params }) {
   const title = tr('Құрандағы дұғалар', 'Дуа из Корана');
   const active = Math.min(GROUPS.length - 1, Math.max(0, Math.trunc(+params[0]) || 0));

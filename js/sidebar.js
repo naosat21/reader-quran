@@ -4,10 +4,9 @@ import { desktop } from './chrome.js';
 import { APP_NAME, duration, prayerName, tr } from './i18n.js';
 import { openPalette } from './palette.js';
 import { current, playPause } from './player.js';
-import { nextPrayer } from './prayer.js';
+import { nextPrayer, prayerProgress } from './prayer.js';
 import { SECTIONS } from './sections.js';
 import { save, state } from './store.js';
-import { skyAt } from './views/sun.js';
 
 const GROUPS = [
   [null, ['']],
@@ -28,8 +27,10 @@ async function updateNext() {
     const next = await nextPrayer(state.place);
     const left = Math.ceil(next.left / 60);
     nextLink.setAttribute('aria-label', `${prayerName(next.key)} ${next.time}, ${duration(left)}`);
-    nextLink.dataset.sky = skyAt(next.times, next.now.minutes);
-    nextLink.replaceChildren(h('span', {}, prayerName(next.key)), h('span', {}, next.time), h('strong', {}, `−${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`));
+    const text = duration(left);
+    const bar = h('span');
+    bar.style.width = `${prayerProgress(next) * 100}%`;
+    nextLink.replaceChildren(h('strong', {}, prayerName(next.key)), h('strong', {}, next.time), h('span', { class: 'muted' }, tr(`${text} қалды`, `через ${text}`)), h('span', { class: 'level', 'aria-hidden': 'true' }, bar));
     nextLink.hidden = false;
   } catch {
     nextLink.hidden = true;
@@ -59,7 +60,9 @@ export function drawSidebar(node, name, changed) {
         segmented(tr('Тіл', 'Язык'), [['kk', 'Қаз'], ['ru', 'Рус']], state.lang, (lang) => change({ lang })),
         iconButton(dark ? 'sun' : 'moon', dark ? tr('Жарық режим', 'Светлая тема') : tr('Қараңғы режим', 'Тёмная тема'), () => change({ theme: dark ? 'light' : 'dark' })))),
   ].filter(Boolean));
-  updateNext();
+  const reveal = () => node.querySelector('.rail-nav [aria-current]')?.scrollIntoView({ block: 'nearest' });
+  reveal();
+  updateNext().then(reveal);
 }
 
 export function initShortcuts() {

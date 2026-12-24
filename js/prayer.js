@@ -136,6 +136,13 @@ export async function nextPrayer(place) {
   return { key: 'fajr', time: tomorrow.fajr, times, now, left: 86400 - now.seconds + minutesOf(tomorrow.fajr) * 60 };
 }
 
+export function prayerProgress({ key, times, now, left }) {
+  const order = TIMES.filter((k) => k !== 'sunrise');
+  const start = minutesOf(times[order.at(order.indexOf(key) - 1)]) * 60;
+  const passed = (now.seconds - start + 86400) % 86400;
+  return passed / (passed + left);
+}
+
 export function distance(a, b) {
   const rad = Math.PI / 180;
   const x = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2

@@ -60,6 +60,18 @@ function applyAppearance() {
   document.querySelector('meta[name="theme-color"]').content = state.theme === 'dark' ? '#0b0b0c' : '#f6f6f3';
 }
 
+function reloadOutdated(error) {
+  if (!(error instanceof SyntaxError)) return false;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('reloaded')) < 60000) return false;
+    sessionStorage.setItem('reloaded', String(Date.now()));
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
 const failure = () => ({
   title: tr('Қате', 'Ошибка'),
   node: empty('book', tr('Бет ашылмады', 'Страница не открылась'), tr('Интернетті тексеріп, қайталап көріңіз.', 'Проверьте интернет и попробуйте ещё раз.'),
@@ -101,6 +113,7 @@ async function render(keepScroll = false) {
     result = (load && await (await load())({ params, refresh })) || missing();
   } catch (error) {
     console.error(error);
+    if (reloadOutdated(error)) return;
     result = failure();
   }
   clearTimeout(slow);

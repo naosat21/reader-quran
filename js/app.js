@@ -10,7 +10,7 @@ import { state } from './store.js';
 import { loadHijri } from './time.js';
 import home from './views/home.js';
 
-const names = ['azkar', 'calendar', 'duas', 'hifz', 'khatm', 'namaz', 'names', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'screen', 'settings', 'sources', 'tasbih'];
+const names = ['azkar', 'calendar', 'duas', 'hifz', 'khatm', 'names', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'screen', 'settings', 'sources', 'tasbih'];
 const lazy = (name) => () => import(`./views/${name}.js`).then((module) => module.default);
 const VIEWS = {
   '': async () => home,
@@ -21,7 +21,7 @@ const openReader = lazy('reader');
 const TABS = [
   ['', 'home', 'Басты', 'Главная', ['']],
   ['quran', 'book', 'Құран', 'Коран', ['quran', 'page', 'saved', 'khatm', 'hifz']],
-  ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar', 'namaz', 'screen']],
+  ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar', 'screen']],
   ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'azkar', 'duas', 'names']],
   ['settings', 'grid', 'Мәзір', 'Ещё', ['settings', 'sources']],
 ];

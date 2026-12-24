@@ -11,7 +11,7 @@ PWA на казахском (основной) и русском: Коран с 
 - `js/sidebar.js`, `js/palette.js` – боковая панель и быстрый поиск (Ctrl K) на экранах от 1000px; на узких – нижнее меню
 - `icons/ornament-v.svg` – орнамент с флага Казахстана (Wikimedia Commons, общественное достояние)
 - `js/clock.js` – точное время: часы устройства сверяются с временем сервера (заголовок `Date`)
-- `js/views/namaz.js`, `js/views/poses.js` – обучение намазу и рисунки поз, `js/views/azkar.js` – азкары, `js/views/screen.js` – экран для мечети
+- `js/views/namaz.js`, `js/views/poses.js` – обучение намазу и рисунки поз (скрыто: нет в `names` в `js/app.js`, в меню и в `sw.js`), `js/views/azkar.js` – азкары, `js/views/screen.js` – экран для мечети
 - `js/views/sources.js` – страница источников. Новый источник данных нужно добавить туда
 - `data/` – тексты, города, календарь ҚМДБ
 - `sw.js` – офлайн-режим

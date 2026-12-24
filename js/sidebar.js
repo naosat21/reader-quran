@@ -11,7 +11,7 @@ import { save, state } from './store.js';
 const GROUPS = [
   [null, ['']],
   [['Оқу', 'Чтение'], ['quran', 'page/1', 'saved', 'hifz', 'khatm']],
-  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'namaz', 'azkar', 'tasbih', 'duas', 'names']],
+  [['Құлшылық', 'Поклонение'], ['prayer', 'ramadan', 'qibla', 'calendar', 'azkar', 'tasbih', 'duas', 'names']],
 ];
 const byPath = new Map(SECTIONS.map((s) => [s[0], s]));
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);

@@ -113,7 +113,6 @@ export default async function prayer({ refresh }) {
   const links = h('div', { class: 'pair no-print' },
     link('#/ramadan', { class: 'card continue' }, icon('moon'), h('strong', { class: 'grow' }, tr('Ораза кестесі', 'График оразы')), icon('chevron')),
     link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron')),
-    link('#/namaz', { class: 'card continue' }, icon('rug'), h('strong', { class: 'grow' }, tr('Намаз үйрену', 'Как совершать намаз')), icon('chevron')),
     link('#/screen', { class: 'card continue' }, icon('screen'), h('strong', { class: 'grow' }, tr('Мешіт экраны', 'Экран для мечети')), icon('chevron')));
   const panes = h('div', { class: 'schedule', 'data-mode': 'day' }, h('div', { class: 'pane-day stack' }, day, links), month);
   const tabs = h('div', { class: 'schedule-tabs' });

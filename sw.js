@@ -1,10 +1,10 @@
-const SHELL = 'quran-shell-v19';
+const SHELL = 'quran-shell-v20';
 const DATA = 'quran-data-v1';
 const NETWORK_WAIT = 2500;
 const FILES = [
   './', 'css/app.css', 'manifest.webmanifest', 'icons/sprite.svg', 'icons/ornament-v.svg', 'icons/star.svg', 'icons/icon-192.png', 'icons/favicon.png?v=2',
   ...['boot', 'app', 'card', 'chrome', 'clock', 'data', 'dom', 'i18n', 'ics', 'install', 'magnetic', 'palette', 'player', 'prayer', 'print', 'search', 'sections', 'sidebar', 'store', 'time'].map((n) => `js/${n}.js`),
-  ...['azkar', 'calendar', 'dashboard', 'duas', 'fasting', 'fastingduas', 'hifz', 'home', 'khatm', 'mushaf', 'namaz', 'names', 'onboarding', 'place', 'poses', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'screen', 'settings', 'shared', 'sources', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
+  ...['azkar', 'calendar', 'dashboard', 'duas', 'fasting', 'fastingduas', 'hifz', 'home', 'khatm', 'mushaf', 'names', 'onboarding', 'place', 'prayer', 'qibla', 'quran', 'ramadan', 'reader', 'saved', 'screen', 'settings', 'shared', 'sources', 'sun', 'tasbih'].map((n) => `js/views/${n}.js`),
   ...['amiri-quran', 'golos-cyrillic', 'golos-cyrillic-ext', 'golos-latin', 'lora-cyrillic', 'lora-cyrillic-ext', 'lora-latin'].map((n) => `fonts/${n}.woff2`),
   'data/surahs.json', 'data/calendar.json', 'data/names.json', 'data/prayers.json', 'data/wmm.json', 'data/quran/1.json',
 ];

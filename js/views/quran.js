@@ -1,15 +1,13 @@
 import { empty, h, icon, link } from '../dom.js';
-import { index, loadAllSurahs, parseRef, refExists, refTitle, surahName } from '../data.js';
+import { index, loadAllSurahs, pageOf, readHref, refExists, refTitle, surahName } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
+import { fold, foldArabic, isArabic, matchSurahs, parseQuery } from '../search.js';
 import { state } from '../store.js';
 
 const LIMIT = 60;
-const fold = (text) => text.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const foldArabic = (text) => text.replace(/[ٱأإآاءٰ]/g, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064a ]/g, '').replace(/ +/g, ' ').trim();
-const isArabic = (text) => /[\u0621-\u064a]/.test(text);
 
 const surahRow = (surah, i) =>
-  link(`#/quran/${i + 1}`, { class: 'row surah-row' },
+  link(readHref(i + 1), { class: 'row surah-row' },
     h('span', { class: 'num' }, i + 1),
     h('span', { class: 'row-text' },
       h('strong', {}, surah[state.lang]),
@@ -17,11 +15,19 @@ const surahRow = (surah, i) =>
     h('span', { class: 'surah-ar', lang: 'ar', dir: 'rtl' }, surah.ar));
 
 const juzRow = ([s, a], i) =>
-  link(`#/quran/${s}/${a}`, { class: 'row' },
+  link(readHref(s, a), { class: 'row' },
     h('span', { class: 'num' }, i + 1),
     h('span', { class: 'row-text' },
       h('strong', {}, tr(`${i + 1}-пара`, `Джуз ${i + 1}`)),
       h('span', { class: 'muted' }, refTitle(s, a))));
+
+function decode(text = '') {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return '';
+  }
+}
 
 function highlight(text, words) {
   const lower = text.toLowerCase();
@@ -70,6 +76,10 @@ export default async function quran({ params }) {
     },
   });
 
+  const last = state.last || { s: 1, a: 1 };
+  const mushafLink = () => link(`#/page/${pageOf(last.s, last.a)}`, { class: 'card continue mushaf-link' }, icon('page'),
+    h('span', { class: 'grow' }, h('strong', {}, tr('Мұсхаф', 'Мусхаф')), h('span', { class: 'muted' }, tr(`604 бет, ${pageOf(last.s, last.a)}-беттен ашу`, `604 страницы, открыть на ${pageOf(last.s, last.a)}-й`))), icon('chevron'));
+
   const tabs = () => h('div', { class: 'segmented', role: 'group', 'aria-label': tr('Тізім түрі', 'Вид списка') },
     [['surah', tr('Сүрелер', 'Суры')], ['juz', tr('Паралар', 'Джузы')]].map(([key, label]) =>
       h('button', { type: 'button', 'aria-pressed': String(tab === key), click: () => {
@@ -80,21 +90,20 @@ export default async function quran({ params }) {
   function draw() {
     const mine = ++ticket;
     const query = input.value.trim();
+    history.replaceState(history.state, '', query ? `#/quran/search/${encodeURIComponent(query)}` : tab === 'juz' ? '#/quran/juz' : '#/quran');
     if (!query) {
-      body.replaceChildren(tabs(), h('div', { class: 'list columns' }, tab === 'surah' ? index.surahs.map(surahRow) : index.juzs.map(juzRow)));
+      body.replaceChildren(mushafLink(), tabs(), h('div', { class: 'list columns' }, tab === 'surah' ? index.surahs.map(surahRow) : index.juzs.map(juzRow)));
       return;
     }
-    const ref = /^(\d{1,3})\s*[:\s.-]\s*(\d{1,3})$/.exec(query);
+    const ref = parseQuery(query);
     if (ref) {
-      const [s, a] = parseRef(`${ref[1]}:${ref[2]}`);
+      const [s, a] = ref;
       body.replaceChildren(refExists(s, a)
         ? h('div', { class: 'list' }, link(`#/quran/${s}/${a}`, { class: 'row' }, icon('book'), h('span', { class: 'row-text' }, h('strong', {}, refTitle(s, a)))))
         : empty('search', tr('Мұндай аят жоқ', 'Такого аята нет'), s >= 1 && s <= 114 ? `${surahName(s)}: ${ayahs(index.surahs[s - 1].count)}` : tr('Құранда 114 сүре бар.', 'В Коране 114 сур.')));
       return;
     }
-    const needle = fold(query).replace(/ /g, '');
-    const matches = index.surahs.map((x, i) => [x, i]).filter(([x, i]) =>
-      String(i + 1) === query || (needle && [x.kk, x.ru].some((name) => fold(name).replace(/ /g, '').includes(needle))) || (isArabic(query) && foldArabic(x.ar).includes(foldArabic(query))));
+    const matches = matchSurahs(query);
     const results = h('div', { class: 'stack' }, matches.length > 0 && h('div', { class: 'list' }, matches.map(([x, i]) => surahRow(x, i))));
     body.replaceChildren(results);
     if (query.length > 2) {
@@ -105,6 +114,7 @@ export default async function quran({ params }) {
       results.append(h('p', { class: 'muted' }, tr('Кемінде 3 әріп жазыңыз.', 'Введите хотя бы 3 буквы.')));
     }
   }
+  if (params[0] === 'search') input.value = decode(params[1]).slice(0, 80);
   draw();
   return {
     title: tr('Құран', 'Коран'),

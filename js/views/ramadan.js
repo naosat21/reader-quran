@@ -1,68 +1,80 @@
 import { empty, h, icon, iconButton } from '../dom.js';
-import { days, duration, formatDate, tr, weekdayShort } from '../i18n.js';
+import { days, duration, formatDate, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nowAt, today } from '../prayer.js';
-import { save, state } from '../store.js';
+import { state } from '../store.js';
 import { addDays, currentRamadan, diffDays, minutesOf, ramadan } from '../time.js';
 import { choosePlace, placeButton } from './place.js';
 
-function countdown(r, now, times) {
-  const minutes = nowAt(state.place).minutes;
-  const row = times[diffDays(r.start, now)];
-  const steps = [
-    [tr('Ауыз бекітуге', 'До конца сухура'), minutesOf(row.fajr), row.fajr],
-    [tr('Ауызашарға', 'До ифтара'), minutesOf(row.maghrib), row.maghrib],
-  ];
-  const step = steps.find((s) => s[1] > minutes);
-  return h('section', { class: 'hero', 'data-sky': step === steps[1] ? 'dusk' : 'night' },
-    h('p', {}, tr(`Рамазанның ${diffDays(r.start, now) + 1}-күні`, `${diffDays(r.start, now) + 1}-й день Рамадана`)),
-    step
-      ? [h('p', { class: 'hero-name' }, step[0]), h('p', { class: 'hero-time' }, step[2]), h('p', { class: 'hero-left' }, tr(`${duration(step[1] - minutes)} қалды`, `осталось ${duration(step[1] - minutes)}`))]
-      : h('p', { class: 'hero-name' }, tr('Бүгінгі ораза аяқталды', 'Сегодняшний пост завершён')));
+const QADR_EVE = 25;
+const fastLength = (t) => minutesOf(t.maghrib) - minutesOf(t.fajr);
+
+export function fastingStep(r, date, minutes, times, tomorrow) {
+  if (minutes < minutesOf(times.fajr)) return { label: tr('Ауыз бекітуге дейін', 'До конца сухура'), time: times.fajr, left: minutesOf(times.fajr) - minutes, sky: 'night' };
+  if (minutes < minutesOf(times.maghrib)) return { label: tr('Ауызашарға дейін', 'До ифтара'), time: times.maghrib, left: minutesOf(times.maghrib) - minutes, sky: 'dusk' };
+  if (addDays(date, 1) >= r.eid) return null;
+  return { label: tr('Келесі ауыз бекітуге дейін', 'До следующего сухура'), time: tomorrow.fajr, left: 1440 - minutes + minutesOf(tomorrow.fajr), sky: 'night' };
+}
+
+function summary(r, now, dates, times) {
+  const inside = now >= r.start && now < r.eid;
+  const facts = h('dl', { class: 'facts' },
+    [[tr('Басталуы', 'Начало'), formatDate(r.start)], [tr('Қадір түні', 'Ночь Кадыр'), tr(`${formatDate(dates[QADR_EVE])} кешінде`, `вечером ${formatDate(dates[QADR_EVE])}`)], [tr('Ораза айт', 'Ораза айт'), formatDate(r.eid)]]
+      .map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+  if (inside) {
+    const day = diffDays(r.start, now);
+    const step = fastingStep(r, now, nowAt(state.place).minutes, times[day], times[day + 1]);
+    return h('section', { class: 'hero', 'data-sky': step?.sky || 'night' },
+      h('p', {}, tr(`Рамазанның ${day + 1}-күні`, `${day + 1}-й день Рамадана`)),
+      step
+        ? [h('p', { class: 'hero-name' }, step.label), h('p', { class: 'hero-time' }, step.time), h('p', { class: 'hero-left' }, tr(`${duration(step.left)} қалды`, `осталось ${duration(step.left)}`))]
+        : h('p', { class: 'hero-name' }, tr('Соңғы ораза аяқталды. Ораза айт құтты болсын!', 'Последний пост завершён. С праздником Ораза айт!')), facts);
+  }
+  const left = diffDays(now, r.start);
+  return h('section', { class: 'hero', 'data-sky': 'night' },
+    h('p', { class: 'hero-name' }, left > 0 ? tr('Рамазанға дейін', 'До Рамадана') : tr('Рамазан өтті', 'Рамадан прошёл')),
+    h('p', { class: 'hero-time medium' }, left > 0 ? days(left) : r.start.slice(0, 4)),
+    h('p', { class: 'hero-left' }, tr(`Ораза ұзақтығы: ${duration(fastLength(times[0]))} – ${duration(fastLength(times.at(-1)))}`, `Длина поста: от ${duration(fastLength(times[0]))} до ${duration(fastLength(times.at(-1)))}`)), facts);
 }
 
 async function schedule(year, now, redraw) {
   const r = ramadan(year);
   const dates = Array.from({ length: r.length }, (_, i) => addDays(r.start, i));
   const times = await Promise.all(dates.map((d) => dayTimes(state.place, d)));
-  const inside = now >= r.start && now < r.eid;
-  const counter = h('strong', {});
-  const drawCounter = () => {
-    const n = dates.filter((d) => state.fasted.includes(d)).length;
-    counter.textContent = tr(`Ұсталған ораза: ${n} / ${r.length}`, `Дней поста: ${n} / ${r.length}`);
-  };
-  drawCounter();
-  const mark = (date) => {
-    save({ fasted: state.fasted.includes(date) ? state.fasted.filter((d) => d !== date) : [...state.fasted, date] });
-    drawCounter();
-  };
+  const from = Math.min(...times.map((t) => minutesOf(t.fajr)));
+  const to = Math.max(...times.map((t) => minutesOf(t.maghrib)));
+  const percent = (time) => ((minutesOf(time) - from) / (to - from)) * 100;
   const exportAll = () => downloadCalendar(`oraza-${year}.ics`, state.place, dates.flatMap((date, i) => [
     { date, time: times[i].fajr, title: tr('Ауыз бекіту уақыты', 'Окончание сухура'), alarm: 30 },
     { date, time: times[i].maghrib, title: tr('Ауызашар', 'Ифтар'), alarm: 10 },
   ]));
   return h('div', { class: 'stack' },
-    inside && countdown(r, now, times),
     h('div', { class: 'day-nav' },
       iconButton('back', tr('Алдыңғы жыл', 'Предыдущий год'), () => redraw(year - 1)),
-      h('div', { class: 'center' }, h('strong', {}, tr(`Рамазан ${r.start.slice(0, 4)} (${year} һ.)`, `Рамадан ${r.start.slice(0, 4)} (${year} г. х.)`)),
+      h('div', { class: 'center' }, h('strong', {}, tr(`Рамазан ${r.start.slice(0, 4)}`, `Рамадан ${r.start.slice(0, 4)}`)),
         h('span', { class: 'muted' }, `${formatDate(r.start)} – ${formatDate(addDays(r.eid, -1))}, ${days(r.length)}`)),
       iconButton('chevron', tr('Келесі жыл', 'Следующий год'), () => redraw(year + 1))),
+    summary(r, now, dates, times),
+    h('div', { class: 'buttons no-print' },
+      h('button', { type: 'button', class: 'btn', click: exportAll }, icon('bell'), tr('Телефонға ескерту қосу', 'Напоминания в телефон')),
+      h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))),
     h('p', { class: 'notice' }, r.official
-      ? tr(`ҚМДБ бекіткен күндер. Ораза айт: ${formatDate(r.eid)}. Айдың көрінуіне қарай бір күнге жылжуы мүмкін.`, `Даты утверждены ДУМК. Ораза айт: ${formatDate(r.eid)}. Возможен сдвиг на день по новолунию.`)
-      : tr(`Күндер болжам (астрономиялық есеп бойынша). Ораза айт: ${formatDate(r.eid)}. Нақты күнді ҚМДБ жариялайды.`, `Даты предварительные, по астрономическому расчёту. Ораза айт: ${formatDate(r.eid)}. Точную дату объявляет ДУМК.`)),
+      ? tr('Күндерді ҚМДБ бекіткен. Айдың көрінуіне қарай бір күнге жылжуы мүмкін.', 'Даты утверждены ДУМК. Возможен сдвиг на день по новолунию.')
+      : tr('Күндер болжам, астрономиялық есеп бойынша. Нақты күнді ҚМДБ жариялайды.', 'Даты предварительные, по астрономическому расчёту. Точные объявляет ДУМК.')),
     times.some((t) => t.approx) && h('p', { class: 'notice' }, tr('Интернет жоқ: уақыт сақталған жыл бойынша, 1–2 минут айырма болуы мүмкін.', 'Нет интернета: время по сохранённому году, возможна разница 1–2 минуты.')),
-    h('div', { class: 'table-wrap' }, h('table', { class: 'fasting' },
-      h('thead', {}, h('tr', {}, [tr('№', '№'), tr('Күні', 'Дата'), tr('Ауыз бекіту', 'Сухур до'), tr('Ауызашар', 'Ифтар'), tr('Ораза', 'Пост')].map((x) => h('th', { scope: 'col' }, x)))),
-      h('tbody', {}, dates.map((date, i) => h('tr', { class: date === now && 'today' },
-        h('td', {}, i + 1),
-        h('th', { scope: 'row' }, `${formatDate(date)}, ${weekdayShort(date)}`, i === 25 && h('span', { class: 'tag' }, tr('Кешке – Қадір түні', 'Вечером – ночь Кадыр'))),
-        h('td', { class: 'strong' }, times[i].fajr),
-        h('td', { class: 'strong' }, times[i].maghrib),
-        h('td', {}, h('input', { type: 'checkbox', class: 'check', checked: state.fasted.includes(date), disabled: date > now, 'aria-label': tr(`${formatDate(date)}: ораза ұсталды`, `${formatDate(date)}: пост соблюдён`), change: () => mark(date) }))))))),
-    counter,
-    h('div', { class: 'buttons' },
-      h('button', { type: 'button', class: 'btn', click: exportAll }, icon('bell'), tr('Күнтізбеге ескертумен қосу', 'В календарь с напоминаниями')),
-      h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))));
+    h('div', { class: 'table-wrap fasting-table' }, h('table', {},
+      h('thead', {}, h('tr', {},
+        h('th', { scope: 'col' }, tr('Күні', 'Дата')), h('th', { scope: 'col' }, tr('Ауыз бекіту', 'Сухур до')),
+        h('th', { scope: 'col', class: 'span' }, tr('Ұзақтығы', 'Длина поста')), h('th', { scope: 'col' }, tr('Ауызашар', 'Ифтар')))),
+      h('tbody', {}, dates.map((date, i) => {
+        const t = times[i];
+        return h('tr', { class: `${date === now ? 'today ' : ''}${date < now ? 'past' : ''}`, 'aria-current': date === now && 'date' },
+          h('th', { scope: 'row' }, h('span', { class: 'fast-day' }, h('span', { class: 'fast-number' }, i + 1),
+            h('span', {}, h('strong', {}, formatDate(date)), h('small', { title: weekday(date) }, i === QADR_EVE ? tr(`${weekdayShort(date)}, Қадір түні`, `${weekdayShort(date)}, ночь Кадыр`) : weekdayShort(date))))),
+          h('td', { class: 'strong' }, t.fajr),
+          h('td', { class: 'span' }, h('span', { class: 'fast-bar', 'aria-hidden': 'true' }, h('span', { style: { 'margin-inline-start': `${percent(t.fajr)}%`, width: `${percent(t.maghrib) - percent(t.fajr)}%` } })), h('small', {}, duration(fastLength(t)))),
+          h('td', { class: 'strong' }, t.maghrib));
+      })))));
 }
 
 export default async function view({ refresh }) {

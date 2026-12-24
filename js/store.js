@@ -9,8 +9,6 @@ export const RECITERS = [
   ['ar.abdurrahmaansudais', 192, 'Абдуррахман Ас-Судайс'],
 ];
 
-export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const oneOf = (v, list, fallback) => (list.includes(v) ? v : fallback);
 const int = (v, min, max, fallback) => (Number.isInteger(v) && v >= min && v <= max ? v : fallback);
@@ -55,7 +53,9 @@ function clean(raw) {
     lang: oneOf(s.lang, ['kk', 'ru'], 'kk'),
     theme: oneOf(s.theme, ['light', 'dark'], document.documentElement.dataset.theme || 'light'),
     size: int(s.size, 0, 4, 1),
-    mode: oneOf(s.mode, ['ayah', 'flow'], 'ayah'),
+    mode: oneOf(s.mode, ['ayah', 'flow', 'page'], 'ayah'),
+    onboarded: s.onboarded === true || Boolean(s.place || s.last),
+    autoNext: s.autoNext === true,
     arabic: s.arabic !== false,
     translit: s.translit !== false,
     translation: s.translation !== false,
@@ -65,8 +65,6 @@ function clean(raw) {
     last: isRef(`${last.s}:${last.a}`) ? { s: +last.s, a: +last.a } : null,
     bookmarks: Array.isArray(s.bookmarks) ? [...new Set(s.bookmarks.filter(isRef))].slice(0, 2000) : [],
     hifz: cleanRecord(s.hifz, 6236, (k, x) => isRef(k) && isObject(x) && isDate(x.due) && { level: int(x.level, 0, 6, 0), due: x.due }),
-    prayed: cleanRecord(s.prayed, 800, (k, x) => isDate(k) && Array.isArray(x) && PRAYERS.filter((p) => x.includes(p))),
-    fasted: Array.isArray(s.fasted) ? [...new Set(s.fasted.filter(isDate))].slice(-800) : [],
     khatm: khatm && isDate(khatm.end) ? { end: khatm.end, page: int(khatm.page, 0, 604, 0) } : null,
     tasbih: { phrase: int(tasbih.phrase, 0, 4, 0), count: int(tasbih.count, 0, 1e6, 0), target: oneOf(tasbih.target, [0, 33, 99, 100], 33), total: int(tasbih.total, 0, 1e9, 0), series: tasbih.series === true },
   };

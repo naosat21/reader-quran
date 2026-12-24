@@ -1,5 +1,6 @@
 import { h, icon, download, segmented, toast } from '../dom.js';
 import { loadAllSurahs, loadCities } from '../data.js';
+import { desktop } from '../chrome.js';
 import { tr } from '../i18n.js';
 import { today } from '../prayer.js';
 import { reciterList } from '../player.js';
@@ -48,7 +49,7 @@ function backup(refresh) {
 }
 
 export default async function settings({ refresh }) {
-  const title = tr('Тағы', 'Ещё');
+  const title = desktop.matches ? tr('Баптаулар', 'Настройки') : tr('Тағы', 'Ещё');
   const change = (patch) => {
     save(patch);
     refresh();

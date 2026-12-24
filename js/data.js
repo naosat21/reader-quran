@@ -48,8 +48,22 @@ export const parseRef = (ref) => ref.split(':').map(Number);
 export const refExists = (s, a) => Number.isInteger(s) && s >= 1 && s <= 114 && Number.isInteger(a) && a >= 1 && a <= index.surahs[s - 1].count;
 export const refTitle = (s, a) => `${surahName(s)}, ${s}:${a}`;
 
+export function pageOf(s, a) {
+  let low = 0;
+  let high = index.pages.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    const [ps, pa] = index.pages[middle];
+    if (ps < s || (ps === s && pa <= a)) low = middle;
+    else high = middle - 1;
+  }
+  return low + 1;
+}
+
+export const readHref = (s, a = 1) => (state.mode === 'page' ? `#/page/${pageOf(s, a)}` : `#/quran/${s}/${a}`);
+
 export async function getAyah(ref) {
   const [s, a] = parseRef(ref);
   const data = await loadSurah(s);
-  return { s, a, ar: data.ar[a - 1], text: data[state.lang][a - 1], tr: data.tr[a - 1] };
+  return { s, a, ar: data.ar[a - 1], text: data[state.lang][a - 1], kk: data.kk[a - 1], ru: data.ru[a - 1], tr: data.tr[a - 1] };
 }

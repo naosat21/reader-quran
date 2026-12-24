@@ -1,40 +1,28 @@
-import { h, icon, iconButton, link, openSheet, segmented, toast, toggle } from '../dom.js';
-import { getAyah, index, loadSurah, refExists, surahName } from '../data.js';
+import { autoHide, desktop, keepAwake } from '../chrome.js';
+import { h, icon, iconButton, link, openSheet, ornament, segmented, toggle } from '../dom.js';
+import { getAyah, index, loadSurah, pageOf, refExists, surahName } from '../data.js';
 import { ayahs, tr } from '../i18n.js';
-import { today } from '../prayer.js';
 import { current, onChange, play, playPause } from '../player.js';
+import { matchSurahs } from '../search.js';
 import { save, state } from '../store.js';
-import { ayahActions } from './shared.js';
+import { copyAyah, flipBookmark, openAyah, openJump } from './shared.js';
 
-const arabicDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+export const arabicDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
-function hifzButton(ref) {
-  const wrap = h('span', { class: 'slot' });
-  const draw = () => {
-    const on = Boolean(state.hifz[ref]);
-    wrap.replaceChildren(iconButton('layers', on ? tr('Жаттаудан алып тастау', 'Убрать из заучивания') : tr('Жаттауға қосу', 'Добавить в заучивание'), () => {
-      const next = { ...state.hifz };
-      if (on) delete next[ref];
-      else next[ref] = { level: 0, due: today() };
-      save({ hifz: next });
-      toast(on ? tr('Жаттаудан алынды', 'Убрано из заучивания') : tr('Жаттауға қосылды', 'Добавлено в заучивание'));
-      draw();
-    }, { 'aria-pressed': String(on) }));
-  };
-  draw();
-  return wrap;
-}
-
-function card(s, a, data) {
-  const ayah = { s, a, ar: data.ar[a - 1], text: data[state.lang][a - 1] };
-  return h('article', { class: 'ayah', id: `a${a}`, 'data-ayah': a },
+function card(a, data) {
+  return h('article', { class: 'ayah', 'data-ayah': a },
     h('header', { class: 'actions' },
       h('span', { class: 'num' }, a),
       data.sajda.includes(a) && h('span', { class: 'tag' }, tr('Сәжде аяты', 'Аят саджды')),
-      h('span', { class: 'action-group' }, hifzButton(`${s}:${a}`), ayahActions(ayah))),
-    state.arabic && h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, ayah.ar),
+      h('span', { class: 'badges' }, icon('bookmark-on'), icon('layers')),
+      desktop.matches && h('span', { class: 'hover-actions' },
+        iconButton('play', tr('Осы жерден тыңдау', 'Слушать отсюда'), null, { 'data-act': 'play' }),
+        iconButton('bookmark', tr('Бетбелгі', 'В закладки'), null, { 'data-act': 'mark' }),
+        iconButton('copy', tr('Көшіру', 'Скопировать'), null, { 'data-act': 'copy' })),
+      iconButton('more', tr(`${a}-аят әрекеттері`, `Действия с аятом ${a}`), null)),
+    state.arabic && h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, data.ar[a - 1]),
     state.translit && h('p', { class: 'translit' }, data.tr[a - 1]),
-    state.translation && h('p', { class: 'translation' }, ayah.text));
+    state.translation && h('p', { class: 'translation' }, data[state.lang][a - 1]));
 }
 
 function flow(data) {
@@ -51,12 +39,12 @@ export const displaySettings = (changed) => () => {
   const set = (patch) => {
     save(patch);
     document.documentElement.dataset.size = state.size;
-    changed();
     draw();
+    changed();
   };
   const draw = () => body.replaceChildren(
     h('h3', {}, tr('Оқу түрі', 'Вид чтения')),
-    segmented(tr('Оқу түрі', 'Вид чтения'), [['ayah', tr('Аят бойынша', 'По аятам')], ['flow', tr('Үздіксіз', 'Сплошной')]], state.mode, (mode) => set({ mode })),
+    segmented(tr('Оқу түрі', 'Вид чтения'), [['ayah', tr('Аят', 'Аяты')], ['flow', tr('Үздіксіз', 'Сплошной')], ['page', tr('Мұсхаф', 'Мусхаф')]], state.mode, (mode) => set({ mode })),
     h('h3', {}, tr('Мәтін өлшемі', 'Размер текста')),
     segmented(tr('Мәтін өлшемі', 'Размер текста'), [0, 1, 2, 3, 4].map((n) => [n, String(n + 1)]), state.size, (size) => set({ size })),
     h('div', { class: 'list' },
@@ -68,57 +56,116 @@ export const displaySettings = (changed) => () => {
   return body;
 };
 
+let paneTop = null;
+
+function surahPane(s) {
+  const list = h('nav', { class: 'pane-list', 'aria-label': tr('Сүрелер', 'Суры') });
+  const draw = (query) => list.replaceChildren(...(query ? matchSurahs(query) : index.surahs.map((surah, i) => [surah, i])).map(([surah, i]) =>
+    link(`#/quran/${i + 1}`, { class: 'pane-link', 'aria-current': i + 1 === s && 'page' }, h('span', { class: 'pane-number' }, i + 1), h('span', { class: 'grow' }, surah[state.lang]), h('span', { class: 'muted' }, surah.count))));
+  const input = h('input', { type: 'search', class: 'field', maxlength: 40, autocomplete: 'off', placeholder: tr('Сүрені табу', 'Найти суру'), 'aria-label': tr('Сүрені табу', 'Найти суру'), input: () => draw(input.value.trim()) });
+  draw('');
+  list.addEventListener('scroll', () => {
+    paneTop = list.scrollTop;
+  }, { passive: true });
+  return {
+    node: h('aside', { class: 'surah-pane' }, h('div', { class: 'search' }, icon('search'), input), list),
+    mounted() {
+      if (paneTop !== null) list.scrollTop = paneTop;
+      const active = list.querySelector('[aria-current]');
+      const top = active.offsetTop - list.offsetTop;
+      if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 48) list.scrollTop = top - list.clientHeight / 2;
+    },
+  };
+}
+
 export default async function reader({ params, refresh }) {
   const s = +params[0];
   const target = params[1] ? +params[1] : 1;
   if (!refExists(s, target)) return null;
   const [data, basmala] = await Promise.all([loadSurah(s), getAyah('1:1')]);
   const surah = index.surahs[s - 1];
+  const pane = desktop.matches && surahPane(s);
   let position = target;
   let anchor = -1;
+  let aligning = 0;
 
-  const listen = h('button', { type: 'button', class: 'btn', click: () => (current().s === s ? playPause() : play(s, position)) });
-  const drawListen = () => {
-    const playing = current().s === s && current().playing;
-    listen.replaceChildren(icon(playing ? 'pause' : 'play'), playing ? tr('Кідірту', 'Пауза') : tr('Тыңдау', 'Слушать'));
+  const viewChanged = () => {
+    if (state.mode === 'page') location.hash = `#/page/${pageOf(s, position)}`;
+    else refresh(position);
   };
-
-  const jump = h('select', { class: 'field compact', 'aria-label': tr('Аятқа өту', 'Перейти к аяту'), change: (e) => scrollTo(+e.target.value, true) },
-    surah.count > 1 && Array.from({ length: surah.count }, (_, i) => h('option', { value: i + 1 }, tr(`${i + 1}-аят`, `Аят ${i + 1}`))));
+  const listen = h('span', { class: 'slot' });
+  const place = h('span', { class: 'muted' });
+  const progress = h('span', { class: 'read-progress', 'aria-hidden': 'true' });
+  const head = h('header', { class: 'reader-head' },
+    iconButton('back', tr('Сүрелер тізімі', 'Список сур'), () => {
+      location.hash = '#/quran';
+    }),
+    h('button', { type: 'button', class: 'reader-title', 'aria-label': tr(`${surah[state.lang]}. Аятқа өту`, `${surah[state.lang]}. Перейти к аяту`), click: () => openJump(s, (a) => scrollTo(a)) },
+      h('strong', {}, `${s}. ${surah[state.lang]}`), place),
+    listen,
+    iconButton('sliders', tr('Көрініс баптаулары', 'Настройки вида'), () => openSheet(tr('Көрініс', 'Вид'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' })),
+    progress);
 
   const around = (n, label, name) => (n >= 1 && n <= 114 ? link(`#/quran/${n}`, { class: `btn quiet ${name}` }, h('small', {}, label), surahName(n)) : h('span', {}));
 
-  const content = h('div', { class: 'reading' }, state.mode === 'flow' ? flow(data) : data.ar.map((_, i) => card(s, i + 1, data)));
-  const node = h('div', { class: 'stack reader' },
-    h('header', { class: 'reader-head' },
-      h('div', { class: 'reader-title' },
-        iconButton('back', tr('Сүрелер тізімі', 'Список сур'), () => {
-          location.hash = '#/quran';
-        }),
-        h('h1', {}, `${s}. ${surah[state.lang]}`),
-        iconButton('sliders', tr('Көрініс баптаулары', 'Настройки вида'), () => openSheet(tr('Көрініс', 'Вид'), tr('Жабу', 'Закрыть'), displaySettings(() => refresh(position))))),
-      h('div', { class: 'reader-tools' }, listen, jump)),
-    h('p', { class: 'surah-banner', lang: 'ar', dir: 'rtl' }, `سورة ${surah.ar}`),
-    h('p', { class: 'muted center' }, `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`),
+  const content = h('div', { class: 'reading' }, state.mode === 'flow' ? flow(data) : data.ar.map((_, i) => card(i + 1, data)));
+  const text = h('div', { class: 'stack reader' }, head,
+    h('div', { class: 'surah-banner' },
+      h('p', { lang: 'ar', dir: 'rtl' }, `سورة ${surah.ar}`),
+      h('h1', {}, surah[state.lang]),
+      h('p', { class: 'muted' }, `${surah.place === 'makkah' ? tr('Меккелік сүре', 'Мекканская сура') : tr('Мәдиналық сүре', 'Мединская сура')}, ${ayahs(surah.count)}`),
+      ornament()),
     s !== 1 && s !== 9 && h('div', { class: 'basmala' },
       h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, basmala.ar),
       state.translation && h('p', { class: 'translation' }, basmala.text)),
     content,
     h('nav', { class: 'around', 'aria-label': tr('Көрші сүрелер', 'Соседние суры') },
       around(s - 1, tr('Алдыңғы', 'Предыдущая'), 'before'), around(s + 1, tr('Келесі', 'Следующая'), 'after')));
+  const node = pane ? h('div', { class: 'reader-layout' }, pane.node, text) : text;
 
   const find = (a) => content.querySelector(`[data-ayah="${a}"]`);
   const remember = (a) => {
     position = a;
-    jump.value = String(a);
-    save({ last: { s, a } });
+    place.textContent = tr(`${a}-аят, ${pageOf(s, a)}-бет`, `аят ${a}, стр. ${pageOf(s, a)}`);
+    progress.style.transform = `scaleX(${a / surah.count})`;
+    if (state.last?.s !== s || state.last?.a !== a) save({ last: { s, a } });
   };
+  const badges = () => content.querySelectorAll('.ayah').forEach((el) => {
+    el.classList.toggle('saved', state.bookmarks.includes(`${s}:${el.dataset.ayah}`));
+    el.classList.toggle('learning', Boolean(state.hifz[`${s}:${el.dataset.ayah}`]));
+  });
 
-  function scrollTo(a, smooth) {
-    find(a)?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
-    anchor = smooth ? -1 : scrollY;
+  function scrollTo(a) {
+    const el = find(a);
+    aligning = 6;
+    const align = () => {
+      if (!el?.isConnected) {
+        aligning = 0;
+        return;
+      }
+      el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      anchor = scrollY;
+      aligning -= 1;
+      if (aligning) requestAnimationFrame(align);
+      else remember(a);
+    };
+    align();
     remember(a);
   }
+
+  content.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-ayah]');
+    if (!el || String(getSelection())) return;
+    const a = +el.dataset.ayah;
+    const ayah = { s, a, ar: data.ar[a - 1], text: data[state.lang][a - 1] };
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'play') play(s, a);
+    else if (act === 'copy') copyAyah(ayah);
+    else if (act === 'mark') {
+      flipBookmark(`${s}:${a}`);
+      badges();
+    } else if (!pane || state.mode === 'flow' || e.target.closest('button')) openAyah(ayah, { changed: badges, event: e });
+  });
 
   const visible = new Set();
   const observer = new IntersectionObserver((entries) => {
@@ -126,27 +173,32 @@ export default async function reader({ params, refresh }) {
       if (isIntersecting) visible.add(+el.dataset.ayah);
       else visible.delete(+el.dataset.ayah);
     }
-    if (visible.size && Math.abs(scrollY - anchor) > 8) remember(Math.min(...visible));
-  }, { rootMargin: matchMedia('(min-width: 900px)').matches ? '-168px 0px -40% 0px' : '-140px 0px -40% 0px' });
+    if (!aligning && visible.size && Math.abs(scrollY - anchor) > 8) remember(Math.min(...visible));
+  }, { rootMargin: '-86px 0px -40% 0px' });
 
   let lastPlayed = 0;
   const mark = (now) => {
-    drawListen();
+    const here = now.s === s;
+    listen.replaceChildren(iconButton(here && now.playing ? 'pause' : 'play', here && now.playing ? tr('Кідірту', 'Пауза') : tr('Тыңдау', 'Слушать'), () => (current().s === s ? playPause() : play(s, position)), { class: 'icon-btn primary' }));
     content.querySelectorAll('.playing').forEach((el) => el.classList.remove('playing'));
-    if (now.s !== s) return;
+    if (!here) return;
     content.querySelectorAll(`[data-ayah="${now.a}"]`).forEach((el) => el.classList.add('playing'));
     if (now.a !== lastPlayed && lastPlayed) find(now.a)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     lastPlayed = now.a;
   };
   const off = onChange(mark);
   mark(current());
+  badges();
+  const cleanup = [];
 
   return {
     node,
     title: surah[state.lang],
     mounted: () => {
-      if (target > 1) scrollTo(target, false);
+      if (pane) pane.mounted();
+      if (target > 1) scrollTo(target);
       else remember(1);
+      cleanup.push(autoHide(), keepAwake());
       const seen = new Set();
       content.querySelectorAll('[data-ayah]').forEach((el) => {
         if (seen.has(el.dataset.ayah)) return;
@@ -157,6 +209,7 @@ export default async function reader({ params, refresh }) {
     destroy: () => {
       off();
       observer.disconnect();
+      cleanup.forEach((stop) => stop());
     },
   };
 }

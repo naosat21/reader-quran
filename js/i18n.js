@@ -28,6 +28,14 @@ const PRAYER_NAMES = {
   isha: ['Құптан', 'Иша'],
 };
 
+const UNTIL = {
+  fajr: ['Таңға дейін', 'До Фаджра'],
+  dhuhr: ['Бесінге дейін', 'До Зухра'],
+  asr: ['Екінтіге дейін', 'До Асра'],
+  maghrib: ['Ақшамға дейін', 'До Магриба'],
+  isha: ['Құптанға дейін', 'До Иша'],
+};
+
 const parts = (date) => {
   const d = new Date(`${date}T00:00:00Z`);
   return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay() };
@@ -44,6 +52,8 @@ export const monthTitle = (date) => tr(`${parts(date).y} жыл, ${MONTHS_ALONE.
 export const hijriMonth = (m) => HIJRI[state.lang][m - 1];
 export const formatHijri = (x) => tr(`${x.d} ${hijriMonth(x.m)} ${x.y} ж.`, `${x.d} ${hijriMonth(x.m)} ${x.y} г. х.`);
 export const prayerName = (key) => tr(...PRAYER_NAMES[key]);
+
+export const untilPrayer = (key) => tr(...UNTIL[key]);
 
 export function plural(n, one, few, many) {
   const a = n % 10;

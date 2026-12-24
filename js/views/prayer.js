@@ -1,76 +1,82 @@
 import { empty, h, icon, iconButton, link, segmented } from '../dom.js';
 import { duration, formatDate, formatHijri, monthTitle, prayerName, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
-import { dayTimes, nextPrayer, TIMES, today } from '../prayer.js';
-import { PRAYERS, save, state } from '../store.js';
-import { addDays, toHijri } from '../time.js';
+import { dayTimes, nextPrayer, nowAt, TIMES, today } from '../prayer.js';
+import { state } from '../store.js';
+import { addDays, minutesOf, toHijri } from '../time.js';
 import { choosePlace, placeButton } from './place.js';
+import { skyAt, sunArc } from './sun.js';
 
-const monthDates = (date) => {
+const CALLED = TIMES.filter((k) => k !== 'sunrise');
+const dayOfWeek = (date) => new Date(date).getUTCDay();
+const weekOf = (date) => Array.from({ length: 7 }, (_, i) => addDays(date, i - ((dayOfWeek(date) + 6) % 7)));
+
+function monthDates(date) {
   const first = `${date.slice(0, 7)}-01`;
   return Array.from({ length: 31 }, (_, i) => addDays(first, i)).filter((d) => d.slice(0, 7) === date.slice(0, 7));
-};
-
-function togglePrayed(date, key) {
-  const done = state.prayed[date] || [];
-  const prayed = { ...state.prayed, [date]: done.includes(key) ? done.filter((k) => k !== key) : [...done, key] };
-  save({ prayed });
 }
 
-function week(now) {
-  const dates = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6));
-  const total = dates.reduce((sum, d) => sum + (state.prayed[d]?.length || 0), 0);
-  return h('section', { class: 'card' },
-    h('h2', {}, tr('Соңғы 7 күн', 'Последние 7 дней')),
-    h('p', { class: 'muted' }, tr(`35 намаздың ${total}-і белгіленді`, `Отмечено ${total} из 35 намазов`)),
-    h('div', { class: 'week' }, dates.map((d) => {
-      const n = state.prayed[d]?.length || 0;
-      return h('div', { class: 'week-day' },
-        h('div', { class: 'week-bar', role: 'img', 'aria-label': `${formatDate(d)}: ${n}/5` }, h('span', { style: { height: `${n * 20}%` } })),
-        h('span', { class: 'muted' }, weekdayShort(d)));
-    })));
+function shiftMonth(date, delta) {
+  const dates = monthDates(date);
+  const other = delta > 0 ? addDays(dates.at(-1), 1) : addDays(dates[0], -1);
+  return `${other.slice(0, 7)}-01`;
 }
 
-async function dayView(date, now, redraw) {
+const weekStrip = (date, now, select) =>
+  h('div', { class: 'week-strip' },
+    iconButton('back', tr('Алдыңғы апта', 'Предыдущая неделя'), () => select(addDays(date, -7))),
+    weekOf(date).map((d) => h('button', {
+      type: 'button', class: `day-chip${d === now ? ' is-today' : ''}`, 'aria-pressed': String(d === date),
+      'aria-label': `${weekday(d)}, ${formatDate(d)}`, click: () => select(d),
+    }, h('span', {}, weekdayShort(d)), h('strong', {}, +d.slice(8)))),
+    iconButton('chevron', tr('Келесі апта', 'Следующая неделя'), () => select(addDays(date, 7))));
+
+async function dayView(date, now, select) {
   const [times, next] = await Promise.all([dayTimes(state.place, date), nextPrayer(state.place)]);
+  const minutes = nowAt(state.place).minutes;
   const isToday = date === now;
-  const done = state.prayed[date] || [];
+  const active = isToday && next.time === times[next.key] && !(next.key === 'fajr' && minutes > minutesOf(times.fajr)) ? next.key : null;
+  const left = duration(Math.ceil(next.left / 60));
+  const daylight = minutesOf(times.maghrib) - minutesOf(times.sunrise);
   return h('div', { class: 'stack' },
-    h('div', { class: 'day-nav' },
-      iconButton('back', tr('Алдыңғы күн', 'Предыдущий день'), () => redraw(addDays(date, -1))),
-      h('div', { class: 'center' }, h('strong', {}, `${weekday(date)}, ${formatDate(date)}`), h('span', { class: 'muted' }, formatHijri(toHijri(date)))),
-      iconButton('chevron', tr('Келесі күн', 'Следующий день'), () => redraw(addDays(date, 1)))),
+    weekStrip(date, now, select),
+    h('section', { class: 'hero day-hero', 'data-sky': isToday ? skyAt(times, minutes) : 'day' },
+      h('p', { class: 'hero-name' }, `${weekday(date)}, ${formatDate(date)}`),
+      h('p', { class: 'hero-sub' }, formatHijri(toHijri(date))),
+      sunArc(times, isToday ? minutes : -1),
+      h('div', { class: 'arc-legend' },
+        h('span', {}, times.sunrise), h('span', {}, tr(`Күн ұзақтығы ${duration(daylight)}`, `Световой день ${duration(daylight)}`)), h('span', {}, times.maghrib))),
     times.approx && h('p', { class: 'notice' }, tr('Интернет жоқ: былтырғы осы күннің уақыты көрсетілді, 1–2 минут айырма болуы мүмкін.', 'Нет интернета: показано время этого же дня прошлого года, возможна разница 1–2 минуты.')),
-    h('div', { class: 'list times' }, TIMES.map((key) => {
-      const active = isToday && next.key === key && next.time === times[key];
-      const body = [
-        h('span', { class: 'row-text' }, h('strong', {}, prayerName(key)), active && h('span', { class: 'muted' }, tr(`${duration(Math.ceil(next.left / 60))} қалды`, `через ${duration(Math.ceil(next.left / 60))}`))),
-        h('span', { class: 'time' }, times[key]),
-      ];
-      if (!PRAYERS.includes(key)) return h('div', { class: 'row soft' }, body, h('span', { class: 'check-space' }));
-      return h('label', { class: `row${active ? ' active' : ''}` }, body,
-        h('input', { type: 'checkbox', class: 'check', checked: done.includes(key), disabled: date > now, 'aria-label': tr(`${prayerName(key)} намазы оқылды`, `Намаз ${prayerName(key)} совершён`), change: () => togglePrayed(date, key) }));
+    h('ol', { class: 'timeline' }, TIMES.map((key) => {
+      const passed = date < now || (isToday && minutesOf(times[key]) <= minutes);
+      return h('li', { class: `${key === 'sunrise' ? 'minor ' : ''}${passed ? 'passed ' : ''}${active === key ? 'active' : ''}` },
+        h('span', { class: 'timeline-name' }, prayerName(key), active === key && h('small', {}, tr(`${left} қалды`, `через ${left}`))),
+        h('span', { class: 'time' }, times[key]));
     })),
-    !isToday && h('button', { type: 'button', class: 'btn quiet', click: () => redraw(now) }, tr('Бүгінге оралу', 'Вернуться к сегодня')));
+    !isToday && h('button', { type: 'button', class: 'btn quiet', click: () => select(now) }, tr('Бүгінге оралу', 'Вернуться к сегодня')));
 }
 
-async function monthView(date, now, redraw) {
+async function monthView(date, now, select) {
   const dates = monthDates(date);
   const rows = await Promise.all(dates.map((d) => dayTimes(state.place, d)));
   const exportMonth = () => downloadCalendar(`namaz-${date.slice(0, 7)}.ics`, state.place, dates.flatMap((d, i) =>
-    PRAYERS.map((key) => ({ date: d, time: rows[i][key], title: tr(`${prayerName(key)} намазы`, `Намаз ${prayerName(key)}`), alarm: 0 }))));
-  const last = dates.at(-1);
+    CALLED.map((key) => ({ date: d, time: rows[i][key], title: tr(`${prayerName(key)} намазы`, `Намаз ${prayerName(key)}`), alarm: 0 }))));
+  const wrap = h('div', { class: 'table-wrap schedule-table' }, h('table', {},
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('Күні', 'День')),
+      TIMES.map((k) => h('th', { scope: 'col' }, k === 'sunrise' ? tr('Күн', 'Восх.') : prayerName(k))))),
+    h('tbody', {}, dates.map((d, i) => h('tr', { class: `${d === now ? 'today ' : ''}${d < now ? 'past ' : ''}${dayOfWeek(d) === 5 ? 'friday ' : ''}${d === date && d !== now ? 'chosen' : ''}`, click: () => select(d) },
+      h('th', { scope: 'row' }, h('strong', {}, +d.slice(8)), ' ', h('span', {}, weekdayShort(d))),
+      TIMES.map((k) => h('td', { class: k === 'sunrise' && 'faint' }, rows[i][k])))))));
   return h('div', { class: 'stack' },
     h('div', { class: 'day-nav' },
-      iconButton('back', tr('Алдыңғы ай', 'Предыдущий месяц'), () => redraw(addDays(dates[0], -1))),
+      iconButton('back', tr('Алдыңғы ай', 'Предыдущий месяц'), () => select(shiftMonth(date, -1))),
       h('strong', { class: 'center' }, monthTitle(date)),
-      iconButton('chevron', tr('Келесі ай', 'Следующий месяц'), () => redraw(addDays(last, 1)))),
-    h('div', { class: 'table-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('Күн', 'День')), TIMES.map((k) => h('th', { scope: 'col' }, k === 'sunrise' ? tr('Күн', 'Восх.') : prayerName(k))))),
-      h('tbody', {}, dates.map((d, i) => h('tr', { class: d === now && 'today' },
-        h('th', { scope: 'row' }, `${+d.slice(8)} ${weekdayShort(d)}`), TIMES.map((k) => h('td', {}, rows[i][k]))))))),
-    h('button', { type: 'button', class: 'btn', click: exportMonth }, icon('bell'), tr('Телефон күнтізбесіне ескертумен қосу', 'Добавить в календарь телефона с напоминаниями')),
-    h('p', { class: 'muted' }, tr('Файлды ашсаңыз, телефон күнтізбесі намаз уақытында ескертеді, тіпті сайт жабық болса да.', 'Откройте файл, и календарь телефона напомнит о намазе, даже если сайт закрыт.')));
+      iconButton('chevron', tr('Келесі ай', 'Следующий месяц'), () => select(shiftMonth(date, 1)))),
+    wrap,
+    h('div', { class: 'buttons' },
+      h('button', { type: 'button', class: 'btn', click: exportMonth }, icon('bell'), tr('Телефонға ескерту қосу', 'Напоминания в телефон')),
+      h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))),
+    h('p', { class: 'muted no-print' }, tr('Ескерту файлын ашсаңыз, телефон күнтізбесі намаз уақытында хабарлайды, сайт жабық болса да.', 'Откройте файл с напоминаниями, и календарь телефона сообщит о намазе, даже если сайт закрыт.')));
 }
 
 export default async function prayer({ refresh }) {
@@ -80,37 +86,49 @@ export default async function prayer({ refresh }) {
     return { title, node: h('div', { class: 'stack' }, head, empty('pin', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Намаз уақыты орныңызға байланысты.', 'Время намаза зависит от вашего места.'),
       h('button', { type: 'button', class: 'btn', click: () => choosePlace(refresh) }, tr('Қаланы таңдау', 'Выбрать город')))) };
   }
-  const now = today();
-  let mode = 'day';
+  let now = today();
+  let date = now;
   let ticket = 0;
-  const body = h('div', {});
-  const tabs = h('div', {});
-  const redraw = async (date) => {
+  const day = h('div', { class: 'pane-day' });
+  const month = h('div', { class: 'pane-month' });
+  const panes = h('div', { class: 'schedule', 'data-mode': 'day' }, day, month);
+  const tabs = h('div', { class: 'schedule-tabs' });
+  const drawTabs = () => tabs.replaceChildren(segmented(tr('Көрініс', 'Вид'), [['day', tr('Күн', 'День')], ['month', tr('Ай', 'Месяц')]], panes.dataset.mode, (mode) => {
+    panes.dataset.mode = mode;
+    drawTabs();
+  }));
+  const select = async (value) => {
     const mine = ++ticket;
-    tabs.replaceChildren(segmented(tr('Көрініс', 'Вид'), [['day', tr('Күн', 'День')], ['month', tr('Ай', 'Месяц')]], mode, (value) => {
-      mode = value;
-      redraw(date);
-    }));
-    let view;
+    date = value;
     try {
-      view = await (mode === 'day' ? dayView : monthView)(date, now, redraw);
+      const [a, b] = await Promise.all([dayView(date, now, select), monthView(date, now, select)]);
+      if (mine !== ticket) return;
+      day.replaceChildren(a);
+      month.replaceChildren(b);
     } catch {
-      view = empty('clock', tr('Уақыт жүктелмеді', 'Время не загрузилось'), tr('Интернетті тексеріп, қайталап көріңіз.', 'Проверьте интернет и попробуйте ещё раз.'),
-        h('button', { type: 'button', class: 'btn', click: () => redraw(date) }, tr('Қайталау', 'Повторить')));
+      if (mine !== ticket) return;
+      month.replaceChildren();
+      day.replaceChildren(empty('clock', tr('Уақыт жүктелмеді', 'Время не загрузилось'), tr('Интернетті тексеріп, қайталап көріңіз.', 'Проверьте интернет и попробуйте ещё раз.'),
+        h('button', { type: 'button', class: 'btn', click: () => select(date) }, tr('Қайталау', 'Повторить'))));
     }
-    if (mine === ticket) body.replaceChildren(view);
   };
-  await redraw(now);
-  const timer = setInterval(() => mode === 'day' && !document.hidden && today() === now && body.querySelector('.active') && redraw(now), 60000);
-  const kz = state.place.kind === 'kz';
+  drawTabs();
+  await select(now);
+  const timer = setInterval(async () => {
+    if (document.hidden || date !== now) return;
+    now = today();
+    date = now;
+    const mine = ticket;
+    const fresh = await dayView(date, now, select).catch(() => null);
+    if (fresh && mine === ticket) day.replaceChildren(fresh);
+  }, 60000);
   return {
     title,
-    node: h('div', { class: 'stack' }, head, tabs, body,
-      h('div', { class: 'pair' },
+    node: h('div', { class: 'stack' }, head, tabs, panes,
+      h('div', { class: 'pair no-print' },
         link('#/ramadan', { class: 'card continue' }, icon('moon'), h('strong', { class: 'grow' }, tr('Ораза кестесі', 'График оразы')), icon('chevron')),
         link('#/qibla', { class: 'card continue' }, icon('compass'), h('strong', { class: 'grow' }, tr('Құбыла бағыты', 'Направление киблы')), icon('chevron'))),
-      week(now),
-      h('p', { class: 'muted' }, kz
+      h('p', { class: 'muted' }, state.place.kind === 'kz'
         ? tr('Дереккөз: Қазақстан мұсылмандары діни басқармасы (muftyat.kz).', 'Источник: Духовное управление мусульман Казахстана (muftyat.kz).')
         : tr('Дереккөз: AlAdhan, аймаққа сай есептеу әдісі. Жергілікті мешіттің уақытымен салыстырыңыз.', 'Источник: AlAdhan, метод расчёта выбран по региону. Сверяйте с местной мечетью.'))),
     destroy: () => {

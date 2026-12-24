@@ -42,6 +42,71 @@ export const toggle = (label, checked, change) =>
 export const empty = (iconName, title, text, action) =>
   h('div', { class: 'empty' }, icon(iconName), h('h2', {}, title), h('p', {}, text), action);
 
+export const ornament = (kind = 'line') => h('span', { class: `ornament ${kind}`, 'aria-hidden': 'true' });
+
+export function dropdown(label, options, value, change) {
+  const text = h('span', {}, options.find(([v]) => v === value)?.[1]);
+  const button = h('button', { type: 'button', class: 'dropdown', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': `${label}: ${text.textContent}`, click: () => open() }, text, icon('chevron'));
+  const pick = (v) => {
+    list.hidePopover();
+    button.focus();
+    change(v);
+  };
+  const items = options.map(([v, name]) => h('button', { type: 'button', role: 'option', tabindex: -1, 'aria-selected': String(v === value), click: () => pick(v) }, name, v === value && icon('check')));
+  const list = h('div', { class: 'dropdown-list', role: 'listbox', 'aria-label': label, popover: 'auto' }, items);
+  const focusAt = (i) => items[Math.max(0, Math.min(items.length - 1, i))].focus();
+  let typed = '';
+  let timer;
+
+  function open() {
+    list.showPopover();
+    const box = button.getBoundingClientRect();
+    const below = innerHeight - box.bottom - 16;
+    const height = Math.min(list.scrollHeight + 2, 320);
+    const under = below >= height || below >= box.top;
+    list.style.maxHeight = `${Math.min(height, (under ? below : box.top) - 8)}px`;
+    list.style.width = `${Math.max(box.width, 140)}px`;
+    list.style.left = `${Math.min(box.left, innerWidth - Math.max(box.width, 140) - 12)}px`;
+    list.style.top = under ? `${box.bottom + 6}px` : `${box.top - 6 - list.offsetHeight}px`;
+    const selected = Math.max(0, options.findIndex(([v]) => v === value));
+    focusAt(selected);
+    items[selected].scrollIntoView({ block: 'center' });
+  }
+  list.addEventListener('toggle', (e) => button.setAttribute('aria-expanded', String(e.newState === 'open')));
+  list.addEventListener('keydown', (e) => {
+    const i = items.indexOf(document.activeElement);
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (next !== undefined) {
+      e.preventDefault();
+      focusAt(next);
+    } else if (/^[\p{L}\p{N}]$/u.test(e.key)) {
+      clearTimeout(timer);
+      typed += e.key.toLowerCase();
+      timer = setTimeout(() => {
+        typed = '';
+      }, 700);
+      const found = options.findIndex(([, name]) => String(name).toLowerCase().startsWith(typed));
+      if (found >= 0) focusAt(found);
+    }
+  });
+  button.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    open();
+  });
+  return h('span', { class: 'dropdown-wrap' }, button, list);
+}
+
+export function ask(title, text, yes, no, action) {
+  openSheet(title, no, (close) => h('div', { class: 'stack' }, h('p', {}, text),
+    h('div', { class: 'buttons' },
+      h('button', { type: 'button', class: 'btn', click: () => {
+        close();
+        action();
+      } }, yes),
+      h('button', { type: 'button', class: 'btn quiet', click: close }, no))));
+}
+
 let toastTimer;
 export function toast(text) {
   const node = document.getElementById('toast');
@@ -51,16 +116,57 @@ export function toast(text) {
   toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
 }
 
-export function openSheet(title, closeLabel, build) {
-  const dialog = h('dialog', { class: 'sheet', 'aria-label': title });
-  const close = () => dialog.close();
-  dialog.append(
-    h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('x', closeLabel, close)),
-    h('div', { class: 'sheet-body' }, build(close)));
+function makeDraggable(dialog, handle, close) {
+  let start = null;
+  let shift = 0;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    start = e.clientY;
+    shift = 0;
+    handle.setPointerCapture(e.pointerId);
+    dialog.style.transition = 'none';
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (start === null) return;
+    shift = Math.max(0, e.clientY - start);
+    dialog.style.transform = `translateY(${shift}px)`;
+  });
+  const end = () => {
+    if (start === null) return;
+    start = null;
+    dialog.style.transition = '';
+    if (shift > 90) close();
+    else dialog.style.transform = '';
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+}
+
+export function openSheet(title, closeLabel, build, { className = '', at = null, onClose = () => {} } = {}) {
+  const dialog = h('dialog', { class: `sheet ${className} ${at ? 'menu' : ''}`, 'aria-label': title });
+  const close = () => {
+    dialog.classList.add('closing');
+    setTimeout(() => dialog.close(), 220);
+  };
+  const head = h('header', { class: 'sheet-head' }, h('h2', {}, title), iconButton('x', closeLabel, close));
+  dialog.append(head, h('div', { class: 'sheet-body' }, build(close)));
+  makeDraggable(dialog, head, close);
   dialog.addEventListener('click', (e) => e.target === dialog && close());
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    onClose();
+  });
   document.body.append(dialog);
   dialog.showModal();
+  if (at) {
+    dialog.style.left = `${Math.max(12, Math.min(at.x, innerWidth - dialog.offsetWidth - 12))}px`;
+    dialog.style.top = `${Math.max(12, Math.min(at.y, innerHeight - dialog.offsetHeight - 12))}px`;
+  }
+  return close;
 }
 
 export function download(name, type, text) {

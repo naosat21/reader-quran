@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Құран Кәрім</title>
   <meta name="description" content="Құран Кәрім қазақша және орысша, намаз уақыты, ораза кестесі, құбыла, тәсбих.">
-  <meta name="theme-color" content="#e9f1f2">
+  <meta name="theme-color" content="#f3f6fc">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Құран">
@@ -14,14 +14,35 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="preload" href="fonts/amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="js/boot.js"></script>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/i18n.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/dom.js">
+  <link rel="modulepreload" href="js/time.js">
+  <link rel="modulepreload" href="js/prayer.js">
+  <link rel="modulepreload" href="js/player.js">
+  <link rel="modulepreload" href="js/install.js">
+  <link rel="modulepreload" href="js/card.js">
+  <link rel="modulepreload" href="js/views/home.js">
+  <link rel="modulepreload" href="js/views/shared.js">
+  <link rel="modulepreload" href="js/views/place.js">
+  <link rel="modulepreload" href="js/views/ramadan.js">
+  <link rel="modulepreload" href="js/views/sun.js">
+  <link rel="modulepreload" href="js/ics.js">
+  <link rel="modulepreload" href="js/sidebar.js">
+  <link rel="modulepreload" href="js/palette.js">
+  <link rel="modulepreload" href="js/search.js">
+  <link rel="modulepreload" href="js/sections.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div id="loading" class="loading" aria-hidden="true"></div>
   <nav id="tabs" class="tabs glass"></nav>
+  <aside id="rail" class="rail"></aside>
   <main id="main" tabindex="-1"><div class="loader" role="status" aria-label="Жүктелуде"></div></main>
   <div id="player" class="player glass" hidden></div>
   <div id="toast" class="toast glass" role="status" aria-live="polite"></div>

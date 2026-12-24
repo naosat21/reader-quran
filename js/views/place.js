@@ -98,7 +98,7 @@ export function choosePlace(changed) {
     drawTabs();
     draw();
     return h('div', { class: 'stack' }, locateButton, tabs, h('div', { class: 'search' }, icon('search'), input), list);
-  });
+  }, { className: 'tall' });
 }
 
 export const placeButton = (place, changed) =>

@@ -1,6 +1,6 @@
 import { h, icon, segmented } from '../dom.js';
 import { getAyah } from '../data.js';
-import { tr } from '../i18n.js';
+import { appName, tr } from '../i18n.js';
 import { save, state } from '../store.js';
 import { choosePlace } from './place.js';
 
@@ -23,15 +23,15 @@ export async function onboard(changed) {
   const steps = [
     () => [
       h('img', { src: 'icons/icon-192.png', width: 96, height: 96, alt: '' }),
-      h('h1', {}, tr('Құран Кәрім', 'Священный Коран')),
-      h('p', { class: 'muted' }, tr('Тілді таңдаңыз. Кейін «Тағы» бөлімінен өзгертуге болады.', 'Выберите язык. Его можно сменить в разделе «Ещё».')),
+      h('h1', {}, appName()),
+      h('p', { class: 'muted' }, tr('Тілді таңдаңыз. Кейін «Мәзір» бөлімінен өзгертуге болады.', 'Выберите язык. Его можно сменить в разделе «Ещё».')),
       segmented('Тіл / Язык', [['kk', 'Қазақша'], ['ru', 'Русский']], state.lang, (lang) => set({ lang })),
-      segmented(tr('Тақырып', 'Тема'), [['light', tr('Ашық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => set({ theme })),
+      segmented(tr('Экран режимі', 'Тема'), [['light', tr('Жарық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => set({ theme })),
     ],
     () => [
       icon('pin'),
-      h('h1', {}, tr('Қалаңыз қай жер?', 'Где вы находитесь?')),
-      h('p', { class: 'muted' }, tr('Намаз, ораза уақыты мен құбыла осы бойынша есептеледі. Орныңыз тек осы құрылғыда сақталады.', 'По городу считаются время намаза, оразы и кибла. Место хранится только на этом устройстве.')),
+      h('h1', {}, tr('Қай қаладасыз?', 'Где вы находитесь?')),
+      h('p', { class: 'muted' }, tr('Намаз бен ораза уақыты және құбыла бағыты қалаңызға қарай есептеледі. Ол тек осы құрылғыда сақталады.', 'По городу считаются время намаза, оразы и кибла. Место хранится только на этом устройстве.')),
       h('button', { type: 'button', class: `btn${state.place ? ' quiet' : ''}`, click: () => choosePlace(draw) }, icon('pin'), state.place ? state.place.name : tr('Қаланы таңдау', 'Выбрать город')),
     ],
     () => [

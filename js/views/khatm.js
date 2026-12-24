@@ -1,12 +1,12 @@
 import { ask, h, icon, iconButton, link } from '../dom.js';
 import { index, pageOf, readHref } from '../data.js';
-import { days, formatDate, plural, tr } from '../i18n.js';
+import { days, plural, tr, untilDate } from '../i18n.js';
 import { today } from '../prayer.js';
 import { save, state } from '../store.js';
 import { addDays, currentRamadan, diffDays } from '../time.js';
 
 const PAGES = 604;
-const pages = (n) => tr(`${n} бет`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`);
+const pages = (n) => tr(`${n}\u00a0бет`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`);
 
 function juzMap(done) {
   const starts = index.juzs.map((ref) => pageOf(...ref));
@@ -36,7 +36,7 @@ export default async function khatm({ refresh }) {
     if (eve > now) options.unshift([eve, tr('Рамазанға дейін', 'До Рамадана'), diffDays(now, eve) + 1]);
     return { title, node: h('div', { class: 'stack' }, head, h('div', { class: 'list' }, options.map(([end, label, n]) =>
       h('button', { type: 'button', class: 'row', click: () => begin(end) },
-        h('span', { class: 'row-text' }, h('strong', {}, label), h('span', { class: 'muted' }, tr(`Күніне ${pages(Math.ceil(PAGES / n))}, ${formatDate(end, true)} дейін`, `По ${Math.ceil(PAGES / n)} стр. в день, до ${formatDate(end, true)}`))), icon('chevron')))), juzMap(0)) };
+        h('span', { class: 'row-text' }, h('strong', {}, label), h('span', { class: 'muted' }, tr(`Күніне ${pages(Math.ceil(PAGES / n))}, ${untilDate(end)}`, `По ${Math.ceil(PAGES / n)} стр. в день, ${untilDate(end)}`))), icon('chevron')))), juzMap(0)) };
   }
   const left = Math.max(1, diffDays(now, plan.end) + 1);
   const daily = Math.ceil((PAGES - plan.page) / left);

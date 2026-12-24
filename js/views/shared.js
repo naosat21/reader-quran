@@ -77,7 +77,7 @@ function bookmarkButton(ref, changed) {
   const wrap = h('span', { class: 'slot' });
   const draw = () => {
     const on = state.bookmarks.includes(ref);
-    wrap.replaceChildren(iconButton(on ? 'bookmark-on' : 'bookmark', on ? tr('Бетбелгіден алып тастау', 'Убрать из закладок') : tr('Бетбелгіге қосу', 'В закладки'), () => {
+    wrap.replaceChildren(iconButton(on ? 'bookmark-on' : 'bookmark', on ? tr('Бетбелгіден алу', 'Убрать из закладок') : tr('Бетбелгіге қосу', 'В закладки'), () => {
       flipBookmark(ref);
       draw();
       changed();

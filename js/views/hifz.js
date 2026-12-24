@@ -56,20 +56,20 @@ export default async function hifz({ refresh }) {
   const learned = refs.filter((r) => state.hifz[r].level >= 4).length;
   const head = h('header', { class: 'page-head' }, h('h1', {}, title));
   if (!refs.length) {
-    return { title, node: h('div', { class: 'stack' }, head, empty('layers', tr('Жаттайтын аят қосыңыз', 'Добавьте аяты для заучивания'), tr('Оқу бетінде аяттың жанындағы қабат белгісін басыңыз. Қолданба оны 1, 2, 4, 7, 15, 30 және 60 күннен кейін қайталатады.', 'На странице чтения нажмите значок слоёв рядом с аятом. Приложение напомнит повторить его через 1, 2, 4, 7, 15, 30 и 60 дней.'), link('#/quran/112', { class: 'btn' }, tr('Әл-Ихлас сүресінен бастау', 'Начать с суры Аль-Ихлас'))), shortSurahs()) };
+    return { title, node: h('div', { class: 'stack' }, head, empty('layers', tr('Жаттайтын аят қосыңыз', 'Добавьте аяты для заучивания'), tr('Оқу бетінде аяттың жанындағы қабаттар белгісін басыңыз. Қолданба ол аятты 1, 2, 4, 7, 15, 30 және 60 күннен кейін қайталатады.', 'На странице чтения нажмите значок слоёв рядом с аятом. Приложение напомнит повторить его через 1, 2, 4, 7, 15, 30 и 60 дней.'), link('#/quran/112', { class: 'btn' }, tr('Әл-Ихлас сүресінен бастау', 'Начать с суры Аль-Ихлас'))), shortSurahs()) };
   }
   const body = h('div', { class: 'stack' });
   body.append(
     h('section', { class: 'card' },
       h('div', { class: 'stats' },
-        [[due.length, tr('бүгін қайталау', 'повторить сегодня')], [refs.length, tr('барлық аят', 'всего аятов')], [learned, tr('берік жатталған', 'закреплено')]].map(([n, label]) => h('div', {}, h('strong', {}, n), h('span', { class: 'muted' }, label)))),
+        [[due.length, tr('бүгін қайталанады', 'повторить сегодня')], [refs.length, tr('барлық аят', 'всего аятов')], [learned, tr('берік жатталған', 'закреплено')]].map(([n, label]) => h('div', {}, h('strong', {}, n), h('span', { class: 'muted' }, label)))),
       due.length > 0
         ? h('button', { type: 'button', class: 'btn', click: () => body.replaceChildren(review(due, refresh)) }, tr(`Қайталауды бастау (${ayahs(due.length)})`, `Начать повторение (${ayahs(due.length)})`))
-        : h('p', {}, tr('Бүгінге қайталау жоқ.', 'На сегодня повторений нет.'))),
+        : h('p', {}, tr('Бүгін қайталайтын аят жоқ.', 'На сегодня повторений нет.'))),
     h('div', { class: 'list' }, refs.map((r) => {
       const [s, a] = parseRef(r);
       return link(`#/quran/${s}/${a}`, { class: 'row' },
-        h('span', { class: 'row-text' }, h('strong', {}, refTitle(s, a)), h('span', { class: 'muted' }, state.hifz[r].due <= now ? tr('Бүгін қайталау', 'Повторить сегодня') : tr(`Келесі қайталау: ${formatDate(state.hifz[r].due)}`, `Следующее повторение: ${formatDate(state.hifz[r].due)}`))),
+        h('span', { class: 'row-text' }, h('strong', {}, refTitle(s, a)), h('span', { class: 'muted' }, state.hifz[r].due <= now ? tr('Бүгін қайталанады', 'Повторить сегодня') : tr(`Келесі қайталау: ${formatDate(state.hifz[r].due)}`, `Следующее повторение: ${formatDate(state.hifz[r].due)}`))),
         h('span', { class: 'level', role: 'img', 'aria-label': `${state.hifz[r].level}/6` }, h('span', { style: { width: `${(state.hifz[r].level / 6) * 100}%` } })));
     })), shortSurahs());
   return { title, node: h('div', { class: 'stack' }, head, body) };

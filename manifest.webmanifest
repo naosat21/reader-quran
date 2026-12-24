@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Құран Кәрім: намаз, ораза, құбыла",
-  "short_name": "Құран",
+  "name": "Шапағат: Құран, намаз, ораза, құбыла",
+  "short_name": "Шапағат",
   "description": "Құран қазақша және орысша, намаз уақыты, ораза кестесі, құбыла, тәсбих.",
   "lang": "kk",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f1f7f7",
-  "theme_color": "#f1f7f7",
+  "background_color": "#f6f6f3",
+  "theme_color": "#f6f6f3",
   "categories": ["books", "lifestyle"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

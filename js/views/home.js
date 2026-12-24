@@ -17,7 +17,7 @@ const TILES = [
   ['calendar', 'calendar', 'Күнтізбе', 'Календарь'],
   ['hifz', 'layers', 'Жаттау', 'Заучивание'],
   ['khatm', 'target', 'Хатым', 'Хатм'],
-  ['saved', 'bookmark', 'Сақталған', 'Закладки'],
+  ['saved', 'bookmark', 'Бетбелгілер', 'Закладки'],
 ];
 
 export const tiles = () =>
@@ -114,7 +114,7 @@ function suggestions(date) {
   const list = [row(readHref(last.s, last.a), 'book', state.last ? tr('Оқуды жалғастыру', 'Продолжить чтение') : tr('Оқуды бастау', 'Начать чтение'), `${surahName(last.s)}, ${tr(`${last.a}-аят`, `аят ${last.a}`)}`)];
   if (new Date(date).getUTCDay() === 5) list.push(row(readHref(18), 'page', tr('Бүгін жұма', 'Сегодня пятница'), tr('Әл-Кәһф сүресін оқу', 'Прочитать суру Аль-Кахф')));
   const due = Object.values(state.hifz).filter((x) => x.due <= date).length;
-  if (due) list.push(row('#/hifz', 'layers', tr('Жаттау', 'Заучивание'), tr(`Бүгін ${ayahs(due)} қайталау`, `Сегодня повторить ${ayahs(due)}`)));
+  if (due) list.push(row('#/hifz', 'layers', tr('Жаттау', 'Заучивание'), tr(`Бүгін ${ayahs(due)} қайталанады`, `Сегодня повторить ${ayahs(due)}`)));
   if (state.khatm && state.khatm.page < 604) {
     const left = Math.max(1, diffDays(date, state.khatm.end) + 1);
     const pages = Math.ceil((604 - state.khatm.page) / left);
@@ -128,7 +128,7 @@ function suggestions(date) {
 }
 
 const events = (date) => h('section', { class: 'card' },
-  h('h2', {}, tr('Жақын күндер', 'Ближайшие даты')),
+  h('h2', {}, tr('Алдағы атаулы күндер', 'Ближайшие даты')),
   h('div', { class: 'mini-list' }, upcomingEvents(date, 5).map((e) => h('div', {},
     h('span', { class: 'grow' }, h('strong', {}, tr(...e.name)), h('span', { class: 'muted' }, formatDate(e.night ? addDays(e.date, -1) : e.date))),
     h('span', { class: 'time small' }, e.date === date ? tr('Бүгін', 'Сегодня') : days(diffDays(date, e.date)))))));
@@ -146,7 +146,7 @@ export default async function home({ refresh }) {
     h('div', { class: 'home-side stack' }, suggestions(date), wide && wide.toolCards(), wide && events(date)),
     h('div', { class: 'home-more stack' },
       h('section', { class: 'card daily' },
-        h('h2', {}, tr('Күн аяты', 'Аят дня')),
+        h('h2', {}, tr('Бүгінгі аят', 'Аят дня')),
         h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, ayah.ar),
         h('p', { class: 'translation' }, ayah.text),
         h('footer', { class: 'actions' }, link(`#/quran/${ayah.s}/${ayah.a}`, { class: 'ref' }, refTitle(ayah.s, ayah.a)), ayahActions(ayah))),

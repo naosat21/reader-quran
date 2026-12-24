@@ -1,11 +1,14 @@
 import { state } from './store.js';
 
 export const tr = (kk, ru) => (state.lang === 'ru' ? ru : kk);
+export const appName = () => tr('Шапағат', 'Шапагат');
 
 const MONTHS = {
   kk: ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'],
   ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
 };
+const MONTHS_TO = ['қаңтарға', 'ақпанға', 'наурызға', 'сәуірге', 'мамырға', 'маусымға', 'шілдеге', 'тамызға', 'қыркүйекке', 'қазанға', 'қарашаға', 'желтоқсанға'];
+const MONTHS_FROM = ['қаңтардан', 'ақпаннан', 'наурыздан', 'сәуірден', 'мамырдан', 'маусымнан', 'шілдеден', 'тамыздан', 'қыркүйектен', 'қазаннан', 'қарашадан', 'желтоқсаннан'];
 const MONTHS_ALONE = {
   kk: MONTHS.kk,
   ru: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
@@ -33,7 +36,7 @@ const UNTIL = {
   dhuhr: ['Бесінге дейін', 'До Зухра'],
   asr: ['Екінтіге дейін', 'До Асра'],
   maghrib: ['Ақшамға дейін', 'До Магриба'],
-  isha: ['Құптанға дейін', 'До Иша'],
+  isha: ['Құптанға дейін', 'До Иши'],
 };
 
 const parts = (date) => {
@@ -41,10 +44,19 @@ const parts = (date) => {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay() };
 };
 
+const solid = (text) => text.replaceAll(' ', '\u00a0');
 export const formatDate = (date, withYear = false) => {
   const p = parts(date);
-  const year = withYear ? tr(` ${p.y} ж.`, ` ${p.y}`) : '';
-  return `${p.d} ${MONTHS[state.lang][p.m]}${year}`.replaceAll(' ', '\u00a0');
+  const day = `${p.d} ${MONTHS[state.lang][p.m]}`;
+  return solid(withYear ? tr(`${p.y} жылғы ${day}`, `${day} ${p.y}`) : day);
+};
+export const untilDate = (date) => {
+  const p = parts(date);
+  return tr(solid(`${p.y} жылғы ${p.d} ${MONTHS_TO[p.m]} дейін`), `до ${formatDate(date, true)}`);
+};
+export const nightOf = (from, to) => {
+  const [a, b] = [parts(from), parts(to)];
+  return tr(`${solid(`${b.y} жылғы ${a.d} ${MONTHS_FROM[a.m]}`)} ${solid(`${b.d} ${MONTHS_TO[b.m]} қараған түн`)}`, `ночь с ${formatDate(from)} на ${formatDate(to, true)}`);
 };
 export const weekday = (date) => DAYS[state.lang][parts(date).w];
 export const weekdayShort = (date) => DAYS_SHORT[state.lang][parts(date).w];
@@ -67,6 +79,6 @@ export const days = (n) => tr(`${n} күн`, `${n} ${plural(n, 'день', 'дн
 export function duration(minutes) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  const h = hours ? tr(`${hours} сағ`, `${hours} ч`) : '';
-  return [h, (rest > 0 || !hours) && `${rest} мин`].filter(Boolean).join(' ').replaceAll(' ', '\u00a0');
+  const h = hours ? solid(tr(`${hours} сағ`, `${hours} ч`)) : '';
+  return [h, (rest > 0 || !hours) && solid(`${rest} мин`)].filter(Boolean).join('\u00a0');
 }

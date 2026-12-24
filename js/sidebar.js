@@ -1,7 +1,7 @@
 import { h, icon, iconButton, link, segmented } from './dom.js';
 import { pageOf } from './data.js';
 import { desktop } from './chrome.js';
-import { duration, prayerName, tr } from './i18n.js';
+import { appName, duration, prayerName, tr } from './i18n.js';
 import { openPalette } from './palette.js';
 import { current, playPause } from './player.js';
 import { nextPrayer } from './prayer.js';
@@ -50,14 +50,14 @@ export function drawSidebar(node, name, changed) {
   const dark = state.theme === 'dark';
   node.setAttribute('aria-label', tr('Бөлімдер', 'Разделы'));
   node.replaceChildren(...[
-    link('#/', { class: 'rail-brand' }, h('img', { src: 'icons/icon-192.png', width: 40, height: 40, alt: '' }), h('strong', {}, tr('Құран Кәрім', 'Священный Коран'))),
+    link('#/', { class: 'rail-brand' }, h('img', { src: 'icons/icon-192.png', width: 40, height: 40, alt: '' }), h('strong', {}, appName())),
     h('button', { type: 'button', class: 'rail-search', click: openPalette }, icon('search'), h('span', { class: 'grow' }, tr('Іздеу', 'Поиск')), h('kbd', {}, isMac ? '⌘ K' : 'Ctrl K')),
     name && nextLink,
     h('nav', { class: 'rail-nav', 'aria-label': tr('Бөлімдер', 'Разделы') }, GROUPS.map(([label, paths]) => h('div', { class: 'rail-group' }, label && h('h2', {}, tr(...label)), paths.map(item)))),
     h('div', { class: 'rail-foot' }, item('settings'),
       h('div', { class: 'rail-tools' },
         segmented(tr('Тіл', 'Язык'), [['kk', 'Қаз'], ['ru', 'Рус']], state.lang, (lang) => change({ lang })),
-        iconButton(dark ? 'sun' : 'moon', dark ? tr('Ашық тақырып', 'Светлая тема') : tr('Қараңғы тақырып', 'Тёмная тема'), () => change({ theme: dark ? 'light' : 'dark' })))),
+        iconButton(dark ? 'sun' : 'moon', dark ? tr('Жарық режим', 'Светлая тема') : tr('Қараңғы режим', 'Тёмная тема'), () => change({ theme: dark ? 'light' : 'dark' })))),
   ].filter(Boolean));
   updateNext();
 }

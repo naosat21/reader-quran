@@ -1,7 +1,7 @@
 import { empty, h, icon, link } from './dom.js';
 import { desktop } from './chrome.js';
 import { loadIndex } from './data.js';
-import { tr } from './i18n.js';
+import { appName, tr } from './i18n.js';
 import './install.js';
 import { initPlayer } from './player.js';
 import { drawSidebar, initShortcuts } from './sidebar.js';
@@ -21,7 +21,7 @@ const TABS = [
   ['quran', 'book', 'Құран', 'Коран', ['quran', 'page', 'saved', 'khatm', 'hifz']],
   ['prayer', 'clock', 'Намаз', 'Намаз', ['prayer', 'ramadan', 'qibla', 'calendar']],
   ['tasbih', 'beads', 'Тәсбих', 'Тасбих', ['tasbih', 'duas']],
-  ['settings', 'grid', 'Тағы', 'Ещё', ['settings']],
+  ['settings', 'grid', 'Мәзір', 'Ещё', ['settings']],
 ];
 const main = document.getElementById('main');
 const tabs = document.getElementById('tabs');
@@ -57,7 +57,7 @@ function applyAppearance() {
   root.lang = state.lang;
   root.dataset.theme = state.theme;
   root.dataset.size = state.size;
-  document.querySelector('meta[name="theme-color"]').content = state.theme === 'dark' ? '#081316' : '#f1f7f7';
+  document.querySelector('meta[name="theme-color"]').content = state.theme === 'dark' ? '#0b0b0c' : '#f6f6f3';
 }
 
 const failure = () => ({
@@ -115,7 +115,7 @@ async function render(keepScroll = false) {
     current = result;
     main.dataset.view = name || 'home';
     main.replaceChildren(result.node);
-    document.title = `${result.title} – ${tr('Құран Кәрім', 'Священный Коран')}`;
+    document.title = `${result.title} – ${appName()}`;
     window.scrollTo({ top, behavior: 'instant' });
     result.mounted?.();
   };

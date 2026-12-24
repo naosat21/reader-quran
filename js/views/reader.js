@@ -43,15 +43,15 @@ export const displaySettings = (changed) => () => {
     changed();
   };
   const draw = () => body.replaceChildren(
-    h('h3', {}, tr('Оқу түрі', 'Вид чтения')),
-    segmented(tr('Оқу түрі', 'Вид чтения'), [['ayah', tr('Аят', 'Аяты')], ['flow', tr('Үздіксіз', 'Сплошной')], ['page', tr('Мұсхаф', 'Мусхаф')]], state.mode, (mode) => set({ mode })),
+    h('h3', {}, tr('Оқу режимі', 'Вид чтения')),
+    segmented(tr('Оқу режимі', 'Вид чтения'), [['ayah', tr('Аят', 'Аяты')], ['flow', tr('Тұтас', 'Сплошной')], ['page', tr('Мұсхаф', 'Мусхаф')]], state.mode, (mode) => set({ mode })),
     h('h3', {}, tr('Мәтін өлшемі', 'Размер текста')),
     segmented(tr('Мәтін өлшемі', 'Размер текста'), [0, 1, 2, 3, 4].map((n) => [n, String(n + 1)]), state.size, (size) => set({ size })),
     h('div', { class: 'list' },
       toggle(tr('Арабша мәтін', 'Арабский текст'), state.arabic, (arabic) => set({ arabic })),
-      toggle(tr('Транскрипция', 'Транскрипция'), state.translit, (translit) => set({ translit })),
+      toggle(tr('Оқылуы', 'Транскрипция'), state.translit, (translit) => set({ translit })),
       toggle(tr('Аударма', 'Перевод'), state.translation, (translation) => set({ translation }))),
-    h('p', { class: 'muted' }, tr('Транскрипция шамамен берілген: араб дыбыстарын кирилл әріптері толық жеткізбейді. Дұрыс оқуды аудиодан тыңдаңыз.', 'Транскрипция приблизительная: кириллица не передаёт все арабские звуки. Правильное чтение слушайте в аудио.')));
+    h('p', { class: 'muted' }, tr('Оқылуы шамамен берілген: кирилл әріптері араб дыбыстарын толық жеткізбейді. Дұрыс оқылуын аудиодан тыңдаңыз.', 'Транскрипция приблизительная: кириллица не передаёт все арабские звуки. Правильное чтение слушайте в аудио.')));
   draw();
   return body;
 };
@@ -103,7 +103,7 @@ export default async function reader({ params, refresh }) {
     h('button', { type: 'button', class: 'reader-title', 'aria-label': tr(`${surah[state.lang]}. Аятқа өту`, `${surah[state.lang]}. Перейти к аяту`), click: () => openJump(s, (a) => scrollTo(a)) },
       h('strong', {}, `${s}. ${surah[state.lang]}`), place),
     listen,
-    iconButton('sliders', tr('Көрініс баптаулары', 'Настройки вида'), () => openSheet(tr('Көрініс', 'Вид'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' })),
+    iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' })),
     progress);
 
   const around = (n, label, name) => (n >= 1 && n <= 114 ? link(`#/quran/${n}`, { class: `btn quiet ${name}` }, h('small', {}, label), surahName(n)) : h('span', {}));

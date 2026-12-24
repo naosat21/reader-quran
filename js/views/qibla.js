@@ -18,7 +18,7 @@ export default async function qibla({ refresh }) {
   const title = tr('Құбыла', 'Кибла');
   const head = h('header', { class: 'page-head split' }, h('h1', {}, title), state.place && placeButton(state.place, refresh));
   if (!state.place) {
-    return { title, node: h('div', { class: 'stack' }, head, empty('compass', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Бағыт орныңыз бойынша есептеледі.', 'Направление считается от вашего места.'),
+    return { title, node: h('div', { class: 'stack' }, head, empty('compass', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Бағыт тұрған жеріңіз бойынша есептеледі.', 'Направление считается от вашего места.'),
       h('button', { type: 'button', class: 'btn', click: () => choosePlace(refresh) }, tr('Қаланы таңдау', 'Выбрать город')))) };
   }
   const from = { lat: +state.place.lat, lng: +state.place.lng };
@@ -73,7 +73,7 @@ export default async function qibla({ refresh }) {
     title,
     node: h('div', { class: 'stack center' }, head, compass,
       h('p', { class: 'angle' }, `${Math.round(angle)}°`),
-      h('p', { class: 'muted' }, tr(`солтүстіктен сағат тілімен. Қағбаға дейін ${Math.round(distance(from, KAABA))} км`, `от севера по часовой стрелке. До Каабы ${Math.round(distance(from, KAABA))} км`)),
+      h('p', { class: 'muted' }, tr(`солтүстіктен сағат тілі бағытымен. Қағбаға дейін ${Math.round(distance(from, KAABA))} км`, `от севера по часовой стрелке. До Каабы ${Math.round(distance(from, KAABA))} км`)),
       status,
       h('button', { type: 'button', class: 'btn', click: enable }, tr('Компасты қосу', 'Включить компас')),
       h('p', { class: 'muted' }, tr('Металл мен магнит жанында компас қателесуі мүмкін.', 'Рядом с металлом и магнитами компас может ошибаться.'))),

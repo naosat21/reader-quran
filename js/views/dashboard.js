@@ -33,7 +33,7 @@ export async function weekCard(date) {
 }
 
 export const duaCard = async (date) =>
-  ayahCard(tr('Күн дұғасы', 'Дуа дня'), await getAyah(DUAS[Math.abs(diffDays('2026-01-01', date)) % DUAS.length]));
+  ayahCard(tr('Бүгінгі дұға', 'Дуа дня'), await getAyah(DUAS[Math.abs(diffDays('2026-01-01', date)) % DUAS.length]));
 
 export const surahsCard = () => h('section', { class: 'card' },
   titled(tr('Жиі оқылатын сүрелер', 'Часто читают'), '#/quran', tr('Барлығы', 'Все')),

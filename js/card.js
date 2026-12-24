@@ -7,9 +7,9 @@ const HEIGHT = 1350;
 const MARGIN = 118;
 const BAND = 66;
 const SKIES = [
-  ['#075561', '#0b7280', '#21788c'],
-  ['#04171c', '#0a323b', '#134b57'],
-  ['#0c3a44', '#584f42', '#a8562c'],
+  ['#0a4634', '#0e5e45', '#26714f'],
+  ['#0d1512', '#12302a', '#1a4537'],
+  ['#17382f', '#5e4d38', '#a4542b'],
   ['#ffffff', '#f6f6ec', '#ebe7cf'],
 ];
 
@@ -64,7 +64,7 @@ function paint(ctx, ayah, plan, sky, border) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.drawImage(tint(border, light ? '#b07c22' : '#f5d58c'), 0, 0);
-  ctx.fillStyle = light ? '#0d2529' : '#ffffff';
+  ctx.fillStyle = light ? '#171a18' : '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   let y = (HEIGHT - 110 - plan.height) / 2 + plan.arabicSize;

@@ -1,4 +1,4 @@
-const SHELL = 'quran-shell-v6';
+const SHELL = 'quran-shell-v7';
 const DATA = 'quran-data-v1';
 const NETWORK_WAIT = 2500;
 const FILES = [

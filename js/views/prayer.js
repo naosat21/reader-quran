@@ -46,7 +46,7 @@ async function dayView(date, now, select) {
       sunArc(times, isToday ? minutes : -1),
       h('div', { class: 'arc-legend' },
         h('span', {}, times.sunrise), h('span', {}, tr(`Күн ұзақтығы ${duration(daylight)}`, `Световой день ${duration(daylight)}`)), h('span', {}, times.maghrib))),
-    times.approx && h('p', { class: 'notice' }, tr('Интернет жоқ: былтырғы осы күннің уақыты көрсетілді, 1–2 минут айырма болуы мүмкін.', 'Нет интернета: показано время этого же дня прошлого года, возможна разница 1–2 минуты.')),
+    times.approx && h('p', { class: 'notice' }, tr('Интернет жоқ: былтырғы осы күннің уақыты көрсетілді, 1–2 минут айырмашылық болуы мүмкін.', 'Нет интернета: показано время этого же дня прошлого года, возможна разница 1–2 минуты.')),
     h('ol', { class: 'timeline' }, TIMES.map((key) => {
       const passed = date < now || (isToday && minutesOf(times[key]) <= minutes);
       return h('li', { class: `${key === 'sunrise' ? 'minor ' : ''}${passed ? 'passed ' : ''}${active === key ? 'active' : ''}` },
@@ -74,16 +74,16 @@ async function monthView(date, now, select) {
       iconButton('chevron', tr('Келесі ай', 'Следующий месяц'), () => select(shiftMonth(date, 1)))),
     wrap,
     h('div', { class: 'buttons' },
-      h('button', { type: 'button', class: 'btn', click: exportMonth }, icon('bell'), tr('Телефонға ескерту қосу', 'Напоминания в телефон')),
+      h('button', { type: 'button', class: 'btn', click: exportMonth }, icon('bell'), tr('Телефонға еске салғыш', 'Напоминания в телефон')),
       h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))),
-    h('p', { class: 'muted no-print' }, tr('Ескерту файлын ашсаңыз, телефон күнтізбесі намаз уақытында хабарлайды, сайт жабық болса да.', 'Откройте файл с напоминаниями, и календарь телефона сообщит о намазе, даже если сайт закрыт.')));
+    h('p', { class: 'muted no-print' }, tr('Еске салғыш файлын ашсаңыз, сайт жабық тұрса да, телефон күнтізбесі намаз уақытын еске салады.', 'Откройте файл с напоминаниями, и календарь телефона сообщит о намазе, даже если сайт закрыт.')));
 }
 
 export default async function prayer({ refresh }) {
   const title = tr('Намаз уақыты', 'Время намаза');
   const head = h('header', { class: 'page-head split' }, h('h1', {}, title), state.place && placeButton(state.place, refresh));
   if (!state.place) {
-    return { title, node: h('div', { class: 'stack' }, head, empty('pin', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Намаз уақыты орныңызға байланысты.', 'Время намаза зависит от вашего места.'),
+    return { title, node: h('div', { class: 'stack' }, head, empty('pin', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Намаз уақыты тұрған жеріңізге байланысты.', 'Время намаза зависит от вашего места.'),
       h('button', { type: 'button', class: 'btn', click: () => choosePlace(refresh) }, tr('Қаланы таңдау', 'Выбрать город')))) };
   }
   let now = today();

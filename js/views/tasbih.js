@@ -84,8 +84,8 @@ export default async function tasbih() {
     h('div', { class: 'buttons' }, series, h('button', { type: 'button', class: 'btn quiet', click: () => {
       set({ count: 0, series: false });
       update();
-    } }, icon('reset'), tr('Нөлдеу', 'Сбросить'))),
-    h('p', { class: 'muted' }, tr('Парыз намаздан кейін 33 реттен айту: Муслим, 597.', 'По 33 раза после обязательного намаза: Муслим, 597.')));
+    } }, icon('reset'), tr('Қайта бастау', 'Сбросить'))),
+    h('p', { class: 'muted' }, tr('Парыз намаздан кейін 33 реттен айтылады: Муслим, 597.', 'По 33 раза после обязательного намаза: Муслим, 597.')));
   draw();
   return { title, node: body, destroy: () => removeEventListener('keydown', keys) };
 }

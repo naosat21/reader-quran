@@ -199,7 +199,7 @@ export default async function mushaf({ params }) {
         location.hash = '#/quran';
       }),
       h('div', { class: 'reader-title' }, title, subtitle), listen,
-      iconButton('sliders', tr('Көрініс баптаулары', 'Настройки вида'), () => openSheet(tr('Көрініс', 'Вид'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' }))),
+      iconButton('sliders', tr('Оқу баптаулары', 'Настройки чтения'), () => openSheet(tr('Оқу баптаулары', 'Настройки чтения'), tr('Жабу', 'Закрыть'), displaySettings(viewChanged), { className: 'drawer' }))),
     pager,
     iconButton('chevron', tr('Келесі бет', 'Следующая страница'), () => turnTo(page + perView(), 'smooth'), { class: 'icon-btn glass leaf-turn next' }),
     iconButton('chevron', tr('Алдыңғы бет', 'Предыдущая страница'), () => turnTo(page - perView(), 'smooth'), { class: 'icon-btn glass leaf-turn' }),
@@ -240,7 +240,7 @@ export default async function mushaf({ params }) {
       cleanup.push(() => clearTimeout(hide));
       if (!desktop.matches && !sessionStorage.getItem('mushaf-hint')) {
         sessionStorage.setItem('mushaf-hint', '1');
-        toast(tr('Парақтау: оңға сырғытыңыз. Аяттың мағынасы: ұзақ басыңыз.', 'Листайте вправо. Удерживайте аят, чтобы увидеть перевод.'));
+        toast(tr('Парақтау үшін оңға сырғытыңыз. Аудармасын көру үшін аятты басып тұрыңыз.', 'Листайте вправо. Удерживайте аят, чтобы увидеть перевод.'));
       }
     },
     destroy: () => {

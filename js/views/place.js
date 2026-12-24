@@ -64,17 +64,17 @@ export function choosePlace(changed) {
     const locateButton = h('button', { type: 'button', class: 'btn', click: async () => {
       locateButton.disabled = true;
       try {
-        pick(await locate(tr('Менің орным', 'Моё местоположение')));
+        pick(await locate(tr('Менің тұрған жерім', 'Моё местоположение')));
       } catch {
-        toast(tr('Орын анықталмады. Қаланы тізімнен таңдаңыз.', 'Не удалось определить место. Выберите город из списка.'));
+        toast(tr('Тұрған жеріңіз анықталмады. Қаланы тізімнен таңдаңыз.', 'Не удалось определить место. Выберите город из списка.'));
       }
       locateButton.disabled = false;
-    } }, icon('pin'), tr('Орнымды анықтау', 'Определить моё место'));
+    } }, icon('pin'), tr('Тұрған жерімді анықтау', 'Определить моё место'));
 
     async function draw() {
       const mine = ++ticket;
       const query = input.value.trim();
-      const hint = scope === 'kz' ? tr('Қала немесе ауыл', 'Город или село') : tr('Әлем қаласы (мыс., Ыстамбұл – Стамбул)', 'Город мира, например Стамбул');
+      const hint = scope === 'kz' ? tr('Қала немесе ауыл', 'Город или село') : tr('Қала атауы, мысалы Стамбул', 'Город мира, например Стамбул');
       input.placeholder = hint;
       input.setAttribute('aria-label', hint);
       try {
@@ -86,7 +86,7 @@ export function choosePlace(changed) {
           message(tr('Қаланың атын орысша немесе ағылшынша жазыңыз.', 'Введите название города на русском или английском.'));
           return;
         } else {
-          message(tr('Іздеуде…', 'Ищем…'));
+          message(tr('Ізделіп жатыр…', 'Ищем…'));
           places = await searchWorld(query);
         }
         if (mine !== ticket) return;

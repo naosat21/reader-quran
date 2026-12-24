@@ -8,7 +8,7 @@ export const SECTIONS = [
   ['calendar', 'calendar', 'Күнтізбе', 'Календарь'],
   ['tasbih', 'beads', 'Тәсбих', 'Тасбих'],
   ['duas', 'hands', 'Дұғалар', 'Дуа'],
-  ['saved', 'bookmark', 'Сақталған', 'Закладки'],
+  ['saved', 'bookmark', 'Бетбелгілер', 'Закладки'],
   ['hifz', 'layers', 'Жаттау', 'Заучивание'],
   ['khatm', 'target', 'Хатым', 'Хатм'],
   ['settings', 'sliders', 'Баптаулар', 'Настройки'],

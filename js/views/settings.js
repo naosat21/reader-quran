@@ -49,7 +49,7 @@ function backup(refresh) {
 }
 
 export default async function settings({ refresh }) {
-  const title = desktop.matches ? tr('Баптаулар', 'Настройки') : tr('Тағы', 'Ещё');
+  const title = desktop.matches ? tr('Баптаулар', 'Настройки') : tr('Мәзір', 'Ещё');
   const change = (patch) => {
     save(patch);
     refresh();
@@ -63,10 +63,10 @@ export default async function settings({ refresh }) {
         h('p', { class: 'muted' }, tr('Экранда белгіше пайда болады, интернетсіз де ашылады.', 'Появится значок на экране, откроется и без интернета.')),
         h('button', { type: 'button', class: 'btn', click: install }, icon('download'), tr('Орнату', 'Установить'))),
       section(tr('Тіл', 'Язык'), segmented(tr('Тіл', 'Язык'), [['kk', 'Қазақша'], ['ru', 'Русский']], state.lang, (lang) => change({ lang }))),
-      section(tr('Тақырып', 'Тема'), segmented(tr('Тақырып', 'Тема'), [['light', tr('Ашық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => change({ theme }))),
+      section(tr('Экран режимі', 'Тема'), segmented(tr('Экран режимі', 'Тема'), [['light', tr('Жарық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => change({ theme }))),
       section(tr('Намаз', 'Намаз'),
         h('button', { type: 'button', class: 'row boxed', click: () => choosePlace(refresh) }, icon('pin'), h('span', { class: 'row-text' }, state.place?.name || tr('Қала таңдалмаған', 'Город не выбран')), icon('chevron')),
-        state.place?.kind === 'world' && [h('h3', {}, tr('Екінті уақыты', 'Время аср')), segmented(tr('Екінті уақыты', 'Время аср'), [[1, tr('Ханафи', 'Ханафитский')], [0, tr('Шафиғи', 'Шафиитский')]], state.asr, (asr) => change({ asr }))]),
+        state.place?.kind === 'world' && [h('h3', {}, tr('Екінті уақыты', 'Время Асра')), segmented(tr('Екінті уақыты', 'Время Асра'), [[1, tr('Ханафи', 'Ханафитский')], [0, tr('Шафиғи', 'Шафиитский')]], state.asr, (asr) => change({ asr }))]),
       section(tr('Оқу', 'Чтение'), displaySettings(() => {})()),
       section(tr('Қари', 'Чтец'), reciterList(refresh)),
       section(tr('Интернетсіз оқу', 'Чтение без интернета'), h('p', { class: 'muted' }, tr('Мәтін мен екі тілдегі аударма, шамамен 2 МБ. Аудиоға интернет керек.', 'Текст и оба перевода, около 2 МБ. Для аудио нужен интернет.')), offline()),

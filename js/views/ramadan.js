@@ -43,7 +43,7 @@ function yearsCard(year, now, redraw) {
     h('div', { class: 'years' }, Array.from({ length: 6 }, (_, i) => ramadan(first + i)).map((r) =>
       h('button', { type: 'button', 'aria-pressed': String(r.year === year), click: () => redraw(r.year) },
         h('strong', {}, r.start.slice(0, 4)), h('span', { class: 'grow' }, `${formatDate(r.start)} – ${formatDate(addDays(r.eid, -1))}`),
-        h('span', { class: 'muted' }, r.official ? tr('ҚМДБ', 'ДУМК') : tr('болжам', 'предварительно'))))));
+        h('span', { class: 'muted' }, r.official ? tr('ҚМДБ', 'ДУМК') : tr('болжамды', 'предварительно'))))));
 }
 
 async function schedule(year, now, redraw) {
@@ -65,12 +65,12 @@ async function schedule(year, now, redraw) {
       iconButton('chevron', tr('Келесі жыл', 'Следующий год'), () => redraw(year + 1))),
     summary(r, now, dates, times),
     h('div', { class: 'buttons no-print' },
-      h('button', { type: 'button', class: 'btn', click: exportAll }, icon('bell'), tr('Телефонға ескерту қосу', 'Напоминания в телефон')),
+      h('button', { type: 'button', class: 'btn', click: exportAll }, icon('bell'), tr('Телефонға еске салғыш', 'Напоминания в телефон')),
       h('button', { type: 'button', class: 'btn quiet', click: () => print() }, icon('download'), tr('Басып шығару / PDF', 'Печать / PDF'))),
     h('p', { class: 'notice' }, r.official
-      ? tr('Күндерді ҚМДБ бекіткен. Айдың көрінуіне қарай бір күнге жылжуы мүмкін.', 'Даты утверждены ДУМК. Возможен сдвиг на день по новолунию.')
-      : tr('Күндер болжам, астрономиялық есеп бойынша. Нақты күнді ҚМДБ жариялайды.', 'Даты предварительные, по астрономическому расчёту. Точные объявляет ДУМК.')),
-    times.some((t) => t.approx) && h('p', { class: 'notice' }, tr('Интернет жоқ: уақыт сақталған жыл бойынша, 1–2 минут айырма болуы мүмкін.', 'Нет интернета: время по сохранённому году, возможна разница 1–2 минуты.')),
+      ? tr('Күндерді ҚМДБ бекіткен. Жаңа айдың көрінуіне қарай бір күнге ауысуы мүмкін.', 'Даты утверждены ДУМК. Возможен сдвиг на день по новолунию.')
+      : tr('Күндер болжамды, астрономиялық есеп бойынша алынған. Нақты күнін ҚМДБ жариялайды.', 'Даты предварительные, по астрономическому расчёту. Точные объявляет ДУМК.')),
+    times.some((t) => t.approx) && h('p', { class: 'notice' }, tr('Интернет жоқ: уақыт сақталған жыл бойынша көрсетілді, 1–2 минут айырмашылық болуы мүмкін.', 'Нет интернета: время по сохранённому году, возможна разница 1–2 минуты.')),
     h('div', { class: 'table-wrap fasting-table' }, h('table', {},
       h('thead', {}, h('tr', {},
         h('th', { scope: 'col' }, tr('Күні', 'Дата')), h('th', { scope: 'col' }, tr('Ауыз бекіту', 'Сухур до')),
@@ -91,7 +91,7 @@ export default async function view({ refresh }) {
   const title = tr('Ораза кестесі', 'График оразы');
   const head = h('header', { class: 'page-head split' }, h('h1', {}, title), state.place && placeButton(state.place, refresh));
   if (!state.place) {
-    return { title, node: h('div', { class: 'stack' }, head, empty('moon', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Ауыз бекіту мен ауызашар уақыты орныңызға байланысты.', 'Время сухура и ифтара зависит от вашего места.'),
+    return { title, node: h('div', { class: 'stack' }, head, empty('moon', tr('Қаланы таңдаңыз', 'Выберите город'), tr('Ауыз бекіту мен ауызашар уақыты тұрған жеріңізге байланысты.', 'Время сухура и ифтара зависит от вашего места.'),
       h('button', { type: 'button', class: 'btn', click: () => choosePlace(refresh) }, tr('Қаланы таңдау', 'Выбрать город')))) };
   }
   const now = today();

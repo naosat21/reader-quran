@@ -5,7 +5,7 @@ import { state } from '../store.js';
 import { ayahActions } from './shared.js';
 
 export default async function saved({ refresh }) {
-  const title = tr('Сақталған аяттар', 'Закладки');
+  const title = tr('Бетбелгілер', 'Закладки');
   const items = await Promise.all(state.bookmarks.filter((r) => refExists(...parseRef(r))).map(getAyah));
   return {
     title,

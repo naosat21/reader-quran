@@ -101,13 +101,13 @@ function advance() {
 }
 
 export const reciterList = (changed) =>
-  h('div', { class: 'list' }, RECITERS.map(([id, , name]) =>
+  h('div', { class: 'list' }, RECITERS.map(([id, , ...names]) =>
     h('button', {
       type: 'button', class: 'row', 'aria-pressed': String(id === state.reciter), click: () => {
         save({ reciter: id });
         changed();
       },
-    }, h('span', { class: 'row-text' }, name), id === state.reciter && icon('check'))));
+    }, h('span', { class: 'row-text' }, tr(...names)), id === state.reciter && icon('check'))));
 
 const playButton = (className) => iconButton(audio.paused ? 'play' : 'pause', audio.paused ? tr('Ойнату', 'Слушать') : tr('Кідірту', 'Пауза'), playPause, { class: className });
 
@@ -127,7 +127,7 @@ function rangeSettings(redraw) {
       select(tr('Аяттан', 'С аята'), session.from, (from) => apply(from, session.to)),
       select(tr('Аятқа дейін', 'По аят'), session.to, (to) => apply(session.from, to))),
     h('div', { class: 'list' },
-      toggle(tr('Осы бөлікті айналдыру', 'Повторять отрывок по кругу'), session.loop, (loop) => {
+      toggle(tr('Осы бөлікті қайталап тыңдау', 'Повторять отрывок по кругу'), session.loop, (loop) => {
         session.loop = loop;
       }),
       toggle(tr('Соңында келесі сүреге өту', 'В конце переходить к следующей суре'), state.autoNext, (autoNext) => save({ autoNext }))),

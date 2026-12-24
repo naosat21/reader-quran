@@ -8,7 +8,7 @@ import { addDays, currentRamadan, diffDays, toHijri, upcomingEvents } from '../t
 import { choosePlace } from './place.js';
 import { fastingStep } from './ramadan.js';
 import { ayahActions } from './shared.js';
-import { skyAt, sunArc } from './sun.js';
+import { clock, skyAt, sunArc } from './sun.js';
 
 const DAILY = ['2:153', '2:186', '2:255', '3:139', '13:28', '14:7', '16:90', '16:97', '16:128', '33:41', '39:53', '40:60', '42:30', '49:10', '49:12', '49:13', '50:16', '55:60', '93:5', '94:5', '94:6', '29:45', '20:114', '23:118', '3:8', '2:201', '17:24'];
 const TILES = [
@@ -59,8 +59,7 @@ function hero(refresh, date) {
         update();
         return;
       }
-      const two = (n) => String(n).padStart(2, '0');
-      counter.replaceChildren(`${Math.floor(left / 3600)}:${two(Math.floor(left / 60) % 60)}`, h('small', {}, `:${two(left % 60)}`));
+      counter.replaceChildren(...clock(left));
       timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
     };
     tick();

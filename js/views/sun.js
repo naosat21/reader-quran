@@ -1,4 +1,4 @@
-import { svg } from '../dom.js';
+import { h, svg } from '../dom.js';
 import { TIMES } from '../prayer.js';
 import { minutesOf } from '../time.js';
 
@@ -27,4 +27,36 @@ export function sunArc(times, minutes, height = 78) {
       return svg('circle', { class: 'arc-mark', cx, cy, r: 3.5 });
     }),
     minutes >= 0 && svg('circle', { class: isDay ? 'arc-sun' : 'arc-moon', cx: x, cy: y, r: 9 }));
+}
+
+const two = (n) => String(n).padStart(2, '0');
+export const clock = (left) => [`${Math.floor(left / 3600)}:${two(Math.floor(left / 60) % 60)}`, h('small', {}, `:${two(left % 60)}`)];
+
+export function sunScene(times, minutes) {
+  const rise = minutesOf(times.sunrise);
+  const set = minutesOf(times.maghrib);
+  const noon = (rise + set) / 2;
+  const height = (m) => Math.cos((2 * Math.PI * (m - noon)) / DAY);
+  const spot = (m) => {
+    const at = ((m - noon + DAY * 1.5) % DAY) / DAY;
+    return [at * 100, 50 - 38 * height(m)];
+  };
+  const horizon = spot(rise)[1];
+  const curve = (from, to) => Array.from({ length: 61 }, (_, i) => {
+    const m = from + ((to - from) * i) / 60;
+    return `${((m - noon) / DAY) * 100 + 50} ${50 - 38 * height(m)}`;
+  }).join(' L');
+  const start = noon - DAY / 2;
+  const place = ([x, y]) => ({ left: `${x}%`, top: `${y}%` });
+  const now = start + (spot(minutes)[0] / 100) * DAY;
+  return h('div', { class: `scene${set - rise > 780 ? ' long' : ''}`, 'aria-hidden': 'true' },
+    svg('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' },
+      svg('path', { class: 'scene-day', d: `M${curve(rise, set)} Z` }),
+      svg('path', { class: 'scene-ground', d: `M0 ${horizon} H100 V100 H0 Z` }),
+      svg('path', { class: 'scene-horizon', d: `M0 ${horizon} H100` }),
+      svg('path', { class: 'scene-path', d: `M${curve(start, start + DAY)}` }),
+      minutes >= 0 && svg('path', { class: 'scene-done', d: `M${curve(start, now)}` })),
+    TIMES.map((key) => h('span', { class: 'scene-mark', style: place(spot(minutesOf(times[key]))) })),
+    ['sunrise', 'maghrib'].map((key) => h('span', { class: `scene-time ${key}`, style: place(spot(minutesOf(times[key]))) }, times[key])),
+    minutes >= 0 && h('span', { class: minutes >= rise && minutes <= set ? 'scene-sun' : 'scene-sun moon', style: place(spot(minutes)) }));
 }

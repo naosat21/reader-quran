@@ -9,11 +9,12 @@ import { state } from './store.js';
 import { loadHijri } from './time.js';
 import home from './views/home.js';
 
+const names = ['calendar', 'duas', 'hifz', 'khatm', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'settings', 'tasbih'];
 const lazy = (name) => () => import(`./views/${name}.js`).then((module) => module.default);
 const VIEWS = {
   '': async () => home,
   page: lazy('mushaf'),
-  ...Object.fromEntries(['calendar', 'duas', 'hifz', 'khatm', 'prayer', 'qibla', 'quran', 'ramadan', 'saved', 'settings', 'tasbih'].map((name) => [name, lazy(name)])),
+  ...Object.fromEntries(names.map((name) => [name, lazy(name)])),
 };
 const openReader = lazy('reader');
 const TABS = [
@@ -172,6 +173,7 @@ async function boot() {
     render();
   });
   await render();
+  setTimeout(() => ['reader', 'mushaf', ...names].forEach((name) => lazy(name)().catch(() => {})), 300);
   if (!state.onboarded && !route()[0]) {
     const { onboard } = await import('./views/onboarding.js');
     await onboard(() => render(true));

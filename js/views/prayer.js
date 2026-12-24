@@ -1,12 +1,12 @@
 import { dayCell, empty, h, icon, iconButton, link, segmented } from '../dom.js';
-import { duration, formatDate, formatHijri, hijriDay, monthTitle, prayerName, tr, weekday, weekdayShort } from '../i18n.js';
+import { duration, formatDate, formatHijri, hijriDay, monthTitle, prayerName, tr, untilPrayer, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nextPrayer, nowAt, TIMES, today } from '../prayer.js';
 import { state } from '../store.js';
 import { addDays, minutesOf, toHijri } from '../time.js';
 import { choosePlace, placeButton } from './place.js';
 import { dayName } from './shared.js';
-import { skyAt, sunArc } from './sun.js';
+import { clock, skyAt, sunScene } from './sun.js';
 
 const CALLED = TIMES.filter((k) => k !== 'sunrise');
 const dayOfWeek = (date) => new Date(date).getUTCDay();
@@ -42,11 +42,13 @@ async function dayView(date, now, select) {
   return h('div', { class: 'stack' },
     weekStrip(date, now, select),
     h('section', { class: 'hero day-hero', 'data-sky': isToday ? skyAt(times, minutes) : 'day' },
-      h('p', { class: 'hero-name' }, `${weekday(date)}, ${formatDate(date)}`),
-      h('p', { class: 'hero-sub' }, formatHijri(toHijri(date))),
-      sunArc(times, isToday ? minutes : -1),
-      h('div', { class: 'arc-legend' },
-        h('span', {}, times.sunrise), h('span', {}, tr(`Күн ұзақтығы ${duration(daylight)}`, `Световой день ${duration(daylight)}`)), h('span', {}, times.maghrib))),
+      h('div', { class: 'day-now' },
+        isToday
+          ? [h('p', { class: 'hero-name' }, untilPrayer(next.key)), h('p', { class: 'hero-count', 'data-end': Date.now() + next.left * 1000 }, clock(next.left)), h('p', {}, tr(`Уақыты ${next.time}`, `Время ${next.time}`))]
+          : [h('p', { class: 'hero-name' }, tr('Күн ұзақтығы', 'Световой день')), h('p', { class: 'hero-count' }, `${Math.floor(daylight / 60)}:${String(daylight % 60).padStart(2, '0')}`), h('p', {}, `${times.sunrise} – ${times.maghrib}`)]),
+      h('div', { class: 'day-date' },
+        h('strong', {}, weekday(date)), h('span', {}, formatDate(date)), h('span', {}, formatHijri(toHijri(date)))),
+      sunScene(times, isToday ? minutes : -1)),
     times.approx && h('p', { class: 'notice' }, tr('Интернет жоқ: былтырғы осы күннің уақыты көрсетілді, 1–2 минут айырмашылық болуы мүмкін.', 'Нет интернета: показано время этого же дня прошлого года, возможна разница 1–2 минуты.')),
     h('ol', { class: 'timeline' }, TIMES.map((key) => {
       const passed = date < now || (isToday && minutesOf(times[key]) <= minutes);
@@ -126,14 +128,24 @@ export default async function prayer({ refresh }) {
   };
   drawTabs();
   await select(now);
-  const timer = setInterval(async () => {
-    if (document.hidden || date !== now) return;
+  const refreshDay = async () => {
     now = today();
     date = now;
     const mine = ticket;
     const fresh = await dayView(date, now, select).catch(() => null);
     if (fresh && mine === ticket) day.replaceChildren(fresh);
-  }, 60000);
+  };
+  let minute = Math.floor(Date.now() / 60000);
+  const timer = setInterval(() => {
+    if (document.hidden || date !== now) return;
+    const counter = day.querySelector('[data-end]');
+    if (!counter) return;
+    const left = Math.round((counter.dataset.end - Date.now()) / 1000);
+    if (left > 0) counter.replaceChildren(...clock(left));
+    if (left > 0 && Math.floor(Date.now() / 60000) === minute) return;
+    minute = Math.floor(Date.now() / 60000);
+    refreshDay();
+  }, 1000);
   return {
     title,
     node: h('div', { class: 'stack' }, head, tabs, panes,

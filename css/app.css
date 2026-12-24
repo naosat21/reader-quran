@@ -433,7 +433,34 @@ div.bead { display: grid; place-items: center; }
 .arc-mark { fill: #fff; }
 .arc-sun { fill: #ffd98a; filter: drop-shadow(0 0 9px #ffd98a); }
 .arc-moon { fill: #fff3cf; filter: drop-shadow(0 0 9px #e8cf8c); }
-.arc-legend { display: flex; justify-content: space-between; gap: 8px; width: 100%; max-width: 400px; margin: 0 auto; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.hero.day-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 150px; gap: 4px 12px; padding: 0; text-align: left; }
+.day-now { padding: 18px 0 0 18px; }
+.day-now .hero-count { font-size: 3.2rem; }
+.day-date { display: flex; flex-direction: column; padding: 18px 18px 0 0; text-align: right; line-height: 1.4; }
+.day-date strong { font-size: 1.1rem; }
+.day-date strong::first-letter { text-transform: uppercase; }
+.day-date span { opacity: .88; }
+.scene { grid-column: 1 / -1; position: relative; }
+.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene path { fill: none; vector-effect: non-scaling-stroke; }
+.scene .scene-day { fill: rgb(245 213 140 / .14); }
+.scene .scene-ground { fill: rgb(0 0 0 / .2); }
+.scene-horizon { stroke: rgb(255 255 255 / .22); stroke-width: 1; }
+.scene-path { stroke: rgb(255 255 255 / .34); stroke-width: 2; }
+.scene-done { stroke: #f5d58c; stroke-width: 3; }
+.scene span { position: absolute; }
+.scene-mark { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; }
+.scene-sun { width: 24px; height: 24px; margin: -12px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 0 7px rgb(255 217 138 / .2), 0 0 26px #ffd98a; }
+.scene-sun.moon { background: #fff3cf; }
+.scene-time { padding: 8px 10px; font-size: .92rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.scene-time.sunrise { translate: -100% -100%; }
+.scene-time.maghrib { translate: 0 -100%; }
+.long .sunrise { translate: none; }
+.long .maghrib { translate: -100% 0; }
+@media (max-width: 360px) {
+  .day-now .hero-count { font-size: 2.5rem; }
+  .day-date { font-size: .92rem; }
+}
 .facts { display: grid; margin: 0; }
 .facts div + div { border-top: 1px solid var(--line); }
 .card .facts div { padding: 10px 0; }
@@ -526,7 +553,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .day-chip[aria-pressed="true"] strong { color: inherit; }
 .day-chip[aria-pressed="true"]::after { background: currentColor; }
 .ramadan-page .hero { padding-inline: 24px; }
-.hero-sub { opacity: .92; font-size: .92rem; }
+
 .timeline { position: relative; list-style: none; margin: 0; padding: 8px; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--r); }
 .timeline::before { content: ""; position: absolute; left: 31px; top: 36px; bottom: 36px; width: 2px; background: var(--line); }
 .timeline li { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; padding: 0 14px 0 48px; border-radius: var(--r-in); }
@@ -661,7 +688,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   .juz-map { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
   .schedule { align-items: stretch; }
   .pane-day > :first-child, .pane-day .stack { flex: 1; display: flex; flex-direction: column; }
-  .day-hero { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+  .hero.day-hero { flex: 1 1 auto; grid-template-rows: auto minmax(150px, 1fr); }
+  .day-now, .day-date { padding-top: 22px; }
+  .day-now { padding-left: 24px; }
+  .day-date { padding-right: 24px; }
   .timeline { flex: 2 1 auto; display: flex; flex-direction: column; }
   .timeline li { flex: 1 0 auto; min-height: 56px; height: auto; }
   .schedule-tabs { display: none; }

@@ -231,7 +231,7 @@ tr.today { background: var(--soft); }
 .sources { padding-left: 20px; }
 
 .tabs { position: fixed; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(calc(100% - 24px), 480px); display: grid; grid-template-columns: repeat(5, 1fr); padding: 5px; border-radius: 34px; view-transition-name: tabs; }
-.tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 28px; font-size: .74rem; font-weight: 550; color: var(--muted); transition: color .25s, transform .35s var(--spring); }
+.tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 28px; font-size: .77rem; font-weight: 550; color: var(--muted); transition: color .25s, transform .35s var(--spring); }
 .tab:active { transform: scale(.92); }
 .tab[aria-current] { color: var(--accent); }
 .tab-pill { position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc((100% - 10px) / 5); border-radius: 28px; background: var(--soft); box-shadow: inset 0 1px 0 var(--glass-line); transform: translateX(calc(var(--active, 0) * 100%)); transition: transform .55s var(--spring); }
@@ -297,7 +297,7 @@ tr.today { background: var(--soft); }
 @media (max-width: 999px) {
   [data-view="home"] { padding-top: 0; }
   .home .page-head { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .home .hero { margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 20px) 46px 18px; border-radius: 0 0 36px 36px; }
+  .home .hero { margin: 0 calc(50% - 50vw); padding: calc(env(safe-area-inset-top) + 20px) 46px 18px; border-radius: 0 0 36px 36px; }
   .home .hero-times { margin-inline: -34px; }
   .home .hero-name { max-width: 66%; font-size: 1.02rem; line-height: 1.2; text-align: center; text-wrap: balance; }
   .home .hero-date { display: block; margin-bottom: 14px; }
@@ -483,11 +483,11 @@ td.span small { color: var(--muted); font-size: .82rem; }
   .rail-link:not([aria-current]):hover, .pane-link:not([aria-current]):hover, .schedule-table tbody tr:not(.today):hover, .segmented button:not([aria-pressed="true"]):hover { background: var(--soft); }
   .columns .row:hover, .rail-search:hover { border-color: var(--accent); }
 }
-.juz-map { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.juz-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px 12px; border-radius: 16px; background: var(--soft); line-height: 1.25; }
+.juz-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
+.juz-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 12px; border-radius: 16px; white-space: nowrap; background: var(--soft); line-height: 1.25; }
 .juz-tile strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .juz-tile .muted { font-size: .8rem; }
-.juz-tile .level { width: 100%; height: 5px; margin-top: 5px; }
+.juz-tile .level { width: calc(100% - 12px); height: 5px; margin-top: 5px; }
 .juz-tile.done strong { color: var(--accent); }
 .juz-tile:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 @media (max-width: 999px) {
@@ -728,10 +728,23 @@ kbd { display: inline-block; padding: 2px 7px; border-radius: 7px; border: 1px s
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .tab { min-height: 44px; flex-direction: row; gap: 6px; }
-  .tab span { font-size: .72rem; }
+  .tab span { font-size: .75rem; }
+  .home .hero { padding-top: 14px; }
+  .home .hero-date { margin-bottom: 6px; }
+  .dial-link { max-width: 260px; margin: 4px auto 0; }
+  .home .hero-count { font-size: 2.3rem; }
+  .home .hero-times { max-width: 620px; margin-inline: auto; }
+}
+@media (max-width: 360px) {
+  .span, .schedule-table tr > :nth-child(3) { display: none; }
 }
 @media (max-width: 480px) {
+  .mushaf-open .toast { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 150px); }
+  .inline > .grow { flex-basis: 100%; }
+  .inline > .stepper { flex: 1; justify-content: space-between; }
   td.span { width: 30%; }
+  td.span small { font-size: .75rem; white-space: nowrap; }
+  .fasting-table thead th:last-child { padding-right: 10px; }
   .fast-day { gap: 7px; }
   .fast-number { width: 28px; height: 28px; font-size: .84rem; }
   .fasting-table th:first-child { padding-left: 8px; }

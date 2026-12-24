@@ -68,5 +68,5 @@ export function duration(minutes) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   const h = hours ? tr(`${hours} сағ`, `${hours} ч`) : '';
-  return [h, tr(`${rest} мин`, `${rest} мин`)].filter(Boolean).join(' ');
+  return [h, (rest > 0 || !hours) && `${rest} мин`].filter(Boolean).join(' ');
 }

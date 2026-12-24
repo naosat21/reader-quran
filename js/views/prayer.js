@@ -99,6 +99,7 @@ export default async function prayer({ refresh }) {
   const drawTabs = () => tabs.replaceChildren(segmented(tr('Көрініс', 'Вид'), [['day', tr('Күн', 'День')], ['month', tr('Ай', 'Месяц')]], panes.dataset.mode, (mode) => {
     panes.dataset.mode = mode;
     drawTabs();
+    if (mode === 'month') month.querySelector('.today')?.scrollIntoView({ block: 'center' });
   }));
   const select = async (value) => {
     const mine = ++ticket;

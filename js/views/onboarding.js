@@ -1,6 +1,6 @@
 import { h, icon, segmented } from '../dom.js';
 import { getAyah } from '../data.js';
-import { appName, tr } from '../i18n.js';
+import { APP_NAME, tr } from '../i18n.js';
 import { save, state } from '../store.js';
 import { choosePlace } from './place.js';
 
@@ -23,7 +23,7 @@ export async function onboard(changed) {
   const steps = [
     () => [
       h('img', { src: 'icons/icon-192.png', width: 96, height: 96, alt: '' }),
-      h('h1', {}, appName()),
+      h('h1', {}, APP_NAME),
       h('p', { class: 'muted' }, tr('Тілді таңдаңыз. Кейін «Мәзір» бөлімінен өзгертуге болады.', 'Выберите язык. Его можно сменить в разделе «Ещё».')),
       segmented('Тіл / Язык', [['kk', 'Қазақша'], ['ru', 'Русский']], state.lang, (lang) => set({ lang })),
       segmented(tr('Экран режимі', 'Тема'), [['light', tr('Жарық', 'Светлая')], ['dark', tr('Қараңғы', 'Тёмная')]], state.theme, (theme) => set({ theme })),

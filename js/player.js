@@ -101,13 +101,13 @@ function advance() {
 }
 
 export const reciterList = (changed) =>
-  h('div', { class: 'list' }, RECITERS.map(([id, , ...names]) =>
+  h('div', { class: 'list' }, RECITERS.map(([id, , name]) =>
     h('button', {
       type: 'button', class: 'row', 'aria-pressed': String(id === state.reciter), click: () => {
         save({ reciter: id });
         changed();
       },
-    }, h('span', { class: 'row-text' }, tr(...names)), id === state.reciter && icon('check'))));
+    }, h('span', { class: 'row-text' }, name), id === state.reciter && icon('check'))));
 
 const playButton = (className) => iconButton(audio.paused ? 'play' : 'pause', audio.paused ? tr('Ойнату', 'Слушать') : tr('Кідірту', 'Пауза'), playPause, { class: className });
 

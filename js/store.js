@@ -1,12 +1,12 @@
 const KEY = 'quran-app';
 
 export const RECITERS = [
-  ['ar.alafasy', 128, 'Мишари Рашид әл-Афаси', 'Мишари Рашид Аль-Афаси'],
-  ['ar.husary', 128, 'Махмұд Халил әл-Хусари', 'Махмуд Халиль Аль-Хусари'],
-  ['ar.minshawi', 128, 'Мұхаммед Сыддық әл-Миншауи', 'Мухаммад Сиддик Аль-Миншави'],
-  ['ar.mahermuaiqly', 128, 'Маһир әл-Муайқли', 'Махир Аль-Муайкли'],
-  ['ar.abdulsamad', 64, 'Абдулбасит Абдуссамад', 'Абдул-Басит Абдус-Самад'],
-  ['ar.abdurrahmaansudais', 192, 'Абдуррахман әс-Судайс', 'Абдуррахман Ас-Судайс'],
+  ['ar.alafasy', 128, 'Mishari Rashid Alafasy'],
+  ['ar.husary', 128, 'Mahmoud Khalil Al-Husary'],
+  ['ar.minshawi', 128, 'Mohamed Siddiq Al-Minshawi'],
+  ['ar.mahermuaiqly', 128, 'Maher Al-Muaiqly'],
+  ['ar.abdulsamad', 64, 'Abdul Basit Abdus Samad'],
+  ['ar.abdurrahmaansudais', 192, 'Abdurrahman As-Sudais'],
 ];
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

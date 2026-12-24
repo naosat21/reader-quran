@@ -1,10 +1,11 @@
-import { empty, h, icon, iconButton, link, segmented } from '../dom.js';
-import { duration, formatDate, formatHijri, monthTitle, prayerName, tr, weekday, weekdayShort } from '../i18n.js';
+import { dayCell, empty, h, icon, iconButton, link, segmented } from '../dom.js';
+import { duration, formatDate, formatHijri, hijriDay, monthTitle, prayerName, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nextPrayer, nowAt, TIMES, today } from '../prayer.js';
 import { state } from '../store.js';
 import { addDays, minutesOf, toHijri } from '../time.js';
 import { choosePlace, placeButton } from './place.js';
+import { dayName } from './shared.js';
 import { skyAt, sunArc } from './sun.js';
 
 const CALLED = TIMES.filter((k) => k !== 'sunrise');
@@ -61,12 +62,12 @@ async function monthView(date, now, select) {
   const rows = await Promise.all(dates.map((d) => dayTimes(state.place, d)));
   const exportMonth = () => downloadCalendar(`namaz-${date.slice(0, 7)}.ics`, state.place, dates.flatMap((d, i) =>
     CALLED.map((key) => ({ date: d, time: rows[i][key], title: tr(`${prayerName(key)} намазы`, `Намаз ${prayerName(key)}`), alarm: 0 }))));
-  const wrap = h('div', { class: 'table-wrap schedule-table' }, h('table', {},
+  const wrap = h('div', { class: 'table-wrap times month' }, h('table', {},
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('Күні', 'День')),
       TIMES.map((k) => h('th', { scope: 'col' }, k === 'sunrise' ? tr('Күн', 'Восх.') : prayerName(k))))),
     h('tbody', {}, dates.map((d, i) => h('tr', { class: `${d === now ? 'today ' : ''}${d < now ? 'past ' : ''}${dayOfWeek(d) === 5 ? 'friday ' : ''}${d === date && d !== now ? 'chosen' : ''}`, click: () => select(d) },
-      h('th', { scope: 'row' }, h('strong', {}, +d.slice(8)), ' ', h('span', {}, weekdayShort(d))),
-      TIMES.map((k) => h('td', { class: k === 'sunrise' && 'faint' }, rows[i][k])))))));
+      h('th', { scope: 'row' }, dayCell(+d.slice(8), dayName(d), hijriDay(toHijri(d)))),
+      TIMES.map((k) => h('td', { class: k === 'sunrise' ? 'faint' : 'strong' }, rows[i][k])))))));
   return h('div', { class: 'stack' },
     h('div', { class: 'day-nav' },
       iconButton('back', tr('Алдыңғы ай', 'Предыдущий месяц'), () => select(shiftMonth(date, -1))),
@@ -101,14 +102,21 @@ export default async function prayer({ refresh }) {
     drawTabs();
     if (mode === 'month') month.querySelector('.today')?.scrollIntoView({ block: 'center' });
   }));
+  const focusRow = (top) => {
+    const wrap = month.querySelector('.table-wrap');
+    const row = month.querySelector('.chosen, .today');
+    if (wrap) wrap.scrollTop = top ?? (row ? row.offsetTop - wrap.clientHeight / 2 : 0);
+  };
   const select = async (value) => {
     const mine = ++ticket;
+    const top = value.slice(0, 7) === date.slice(0, 7) ? month.querySelector('.table-wrap')?.scrollTop : undefined;
     date = value;
     try {
       const [a, b] = await Promise.all([dayView(date, now, select), monthView(date, now, select)]);
       if (mine !== ticket) return;
       day.replaceChildren(a);
       month.replaceChildren(b);
+      focusRow(top);
     } catch {
       if (mine !== ticket) return;
       month.replaceChildren();
@@ -132,6 +140,7 @@ export default async function prayer({ refresh }) {
       h('p', { class: 'muted' }, state.place.kind === 'kz'
         ? tr('Дереккөз: Қазақстан мұсылмандары діни басқармасы (muftyat.kz).', 'Источник: Духовное управление мусульман Казахстана (muftyat.kz).')
         : tr('Дереккөз: AlAdhan, аймаққа сай есептеу әдісі. Жергілікті мешіттің уақытымен салыстырыңыз.', 'Источник: AlAdhan, метод расчёта выбран по региону. Сверяйте с местной мечетью.'))),
+    mounted: () => focusRow(),
     destroy: () => {
       ticket = -1;
       clearInterval(timer);

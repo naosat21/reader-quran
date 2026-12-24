@@ -1,4 +1,4 @@
-import { empty, h, icon, iconButton } from '../dom.js';
+import { dayCell, empty, h, icon, iconButton } from '../dom.js';
 import { days, duration, formatDate, tr, weekday, weekdayShort } from '../i18n.js';
 import { downloadCalendar } from '../ics.js';
 import { dayTimes, nowAt, today } from '../prayer.js';
@@ -71,15 +71,14 @@ async function schedule(year, now, redraw) {
       ? tr('Күндерді ҚМДБ бекіткен. Жаңа айдың көрінуіне қарай бір күнге ауысуы мүмкін.', 'Даты утверждены ДУМК. Возможен сдвиг на день по новолунию.')
       : tr('Күндер болжамды, астрономиялық есеп бойынша алынған. Нақты күнін ҚМДБ жариялайды.', 'Даты предварительные, по астрономическому расчёту. Точные объявляет ДУМК.')),
     times.some((t) => t.approx) && h('p', { class: 'notice' }, tr('Интернет жоқ: уақыт сақталған жыл бойынша көрсетілді, 1–2 минут айырмашылық болуы мүмкін.', 'Нет интернета: время по сохранённому году, возможна разница 1–2 минуты.')),
-    h('div', { class: 'table-wrap fasting-table' }, h('table', {},
+    h('div', { class: 'table-wrap times fasting' }, h('table', {},
       h('thead', {}, h('tr', {},
         h('th', { scope: 'col' }, tr('Күні', 'Дата')), h('th', { scope: 'col' }, tr('Ауыз бекіту', 'Сухур до')),
         h('th', { scope: 'col', class: 'span' }, tr('Ұзақтығы', 'Длина поста')), h('th', { scope: 'col' }, tr('Ауызашар', 'Ифтар')))),
       h('tbody', {}, dates.map((date, i) => {
         const t = times[i];
         return h('tr', { class: `${date === now ? 'today ' : ''}${date < now ? 'past' : ''}`, 'aria-current': date === now && 'date' },
-          h('th', { scope: 'row' }, h('span', { class: 'fast-day' }, h('span', { class: 'fast-number' }, i + 1),
-            h('span', {}, h('strong', {}, formatDate(date)), h('small', { title: weekday(date) }, i === QADR_EVE ? tr(`${weekdayShort(date)}, Қадір түні`, `${weekdayShort(date)}, ночь Кадыр`) : weekdayShort(date))))),
+          h('th', { scope: 'row' }, dayCell(i + 1, formatDate(date), i === QADR_EVE ? tr(`${weekdayShort(date)}, Қадір түні`, `${weekdayShort(date)}, ночь Кадыр`) : weekday(date))),
           h('td', { class: 'strong' }, t.fajr),
           h('td', { class: 'span' }, h('span', { class: 'fast-bar', 'aria-hidden': 'true' }, h('span', { style: { 'margin-inline-start': `${percent(t.fajr)}%`, width: `${percent(t.maghrib) - percent(t.fajr)}%` } })), h('small', {}, duration(fastLength(t)))),
           h('td', { class: 'strong' }, t.maghrib));

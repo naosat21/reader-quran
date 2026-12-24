@@ -2,10 +2,12 @@ import { h, icon, iconButton, link, openSheet, toast } from '../dom.js';
 import { openCard } from '../card.js';
 import { desktop } from '../chrome.js';
 import { index, pageOf, refTitle } from '../data.js';
-import { tr } from '../i18n.js';
+import { tr, weekday, weekdayShort } from '../i18n.js';
 import { today } from '../prayer.js';
 import { current, play, playPause } from '../player.js';
 import { save, state, toggleBookmark } from '../store.js';
+
+export const dayName = (date) => [h('span', { class: 'wide' }, weekday(date)), h('span', { class: 'narrow' }, weekdayShort(date))];
 
 const shareText = (ayah) => `${ayah.ar}\n\n${ayah.text}\n\n${refTitle(ayah.s, ayah.a)}. ${tr('Аударма: Халифа Алтай', 'Перевод: Эльмир Кулиев')}`;
 const shareUrl = (ayah) => `${location.origin}${location.pathname}#/quran/${ayah.s}/${ayah.a}`;

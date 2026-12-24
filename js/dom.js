@@ -42,6 +42,7 @@ export const toggle = (label, checked, change) =>
 export const empty = (iconName, title, text, action) =>
   h('div', { class: 'empty' }, icon(iconName), h('h2', {}, title), h('p', {}, text), action);
 
+export const dayCell = (number, name, small) => h('span', { class: 'day-cell' }, h('span', { class: 'day-number' }, number), h('span', {}, h('strong', {}, name), h('small', {}, small)));
 export const ornament = (side = 'start') => h('span', { class: `ornament ${side}`, 'aria-hidden': 'true' });
 
 export function dropdown(label, options, value, change) {

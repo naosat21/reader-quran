@@ -71,12 +71,13 @@ export default async function qibla({ refresh }) {
     svg('circle', { cx: 150, cy: 150, r: 142, class: 'dial-face' }), dial, svg('path', { d: 'M150 2 l7 -0 l-7 11 l-7 -11 z', class: 'pointer' })));
   return {
     title,
-    node: h('div', { class: 'stack center' }, head, compass,
-      h('p', { class: 'angle' }, `${Math.round(angle)}°`),
+    node: h('div', { class: 'stack' }, head, h('div', { class: 'two' },
+      h('section', { class: 'card compass-card' }, compass),
+      h('section', { class: 'card stack center qibla-info' }, h('p', { class: 'angle' }, `${Math.round(angle)}°`),
       h('p', { class: 'muted' }, tr(`солтүстіктен сағат тілі бағытымен. Қағбаға дейін ${Math.round(distance(from, KAABA))} км`, `от севера по часовой стрелке. До Каабы ${Math.round(distance(from, KAABA))} км`)),
       status,
       h('button', { type: 'button', class: 'btn', click: enable }, tr('Компасты қосу', 'Включить компас')),
-      h('p', { class: 'muted' }, tr('Металл мен магнит жанында компас қателесуі мүмкін.', 'Рядом с металлом и магнитами компас может ошибаться.'))),
+      h('p', { class: 'notice' }, tr('Металл мен магнит жанында компас қателесуі мүмкін.', 'Рядом с металлом и магнитами компас может ошибаться.'))))),
     destroy: () => removeEventListener(eventName, listen),
   };
 }

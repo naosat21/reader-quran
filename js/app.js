@@ -1,7 +1,7 @@
 import { empty, h, icon, link } from './dom.js';
 import { desktop } from './chrome.js';
 import { loadIndex } from './data.js';
-import { appName, tr } from './i18n.js';
+import { APP_NAME, tr } from './i18n.js';
 import './install.js';
 import { initPlayer } from './player.js';
 import { drawSidebar, initShortcuts } from './sidebar.js';
@@ -115,7 +115,7 @@ async function render(keepScroll = false) {
     current = result;
     main.dataset.view = name || 'home';
     main.replaceChildren(result.node);
-    document.title = `${result.title} – ${appName()}`;
+    document.title = `${result.title} – ${APP_NAME}`;
     window.scrollTo({ top, behavior: 'instant' });
     result.mounted?.();
   };

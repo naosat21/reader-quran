@@ -1,7 +1,7 @@
 import { state } from './store.js';
 
 export const tr = (kk, ru) => (state.lang === 'ru' ? ru : kk);
-export const appName = () => tr('Шапағат', 'Шапагат');
+export const APP_NAME = 'Shapagat';
 
 const MONTHS = {
   kk: ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'],
@@ -52,7 +52,7 @@ export const formatDate = (date, withYear = false) => {
 };
 export const untilDate = (date) => {
   const p = parts(date);
-  return tr(solid(`${p.y} жылғы ${p.d} ${MONTHS_TO[p.m]} дейін`), `до ${formatDate(date, true)}`);
+  return tr(`${solid(`${p.y} жылғы ${p.d} ${MONTHS_TO[p.m]}`)} дейін`, `до ${formatDate(date, true)}`);
 };
 export const nightOf = (from, to) => {
   const [a, b] = [parts(from), parts(to)];
@@ -62,6 +62,7 @@ export const weekday = (date) => DAYS[state.lang][parts(date).w];
 export const weekdayShort = (date) => DAYS_SHORT[state.lang][parts(date).w];
 export const monthTitle = (date) => tr(`${parts(date).y} жыл, ${MONTHS_ALONE.kk[parts(date).m]}`, `${MONTHS_ALONE.ru[parts(date).m]} ${parts(date).y}`);
 export const hijriMonth = (m) => HIJRI[state.lang][m - 1];
+export const hijriDay = (x) => `${x.d} ${hijriMonth(x.m)}`;
 export const formatHijri = (x) => tr(`${x.d} ${hijriMonth(x.m)} ${x.y} ж.`, `${x.d} ${hijriMonth(x.m)} ${x.y} г. х.`);
 export const prayerName = (key) => tr(...PRAYER_NAMES[key]);
 
